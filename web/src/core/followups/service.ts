@@ -15,7 +15,10 @@ import { ForbiddenError } from "@/core/policies/serializers";
 import { ApiError } from "@/lib/problem";
 import { MISSED_AFTER_MS, endOfTodayIst } from "./schedule";
 import { queueChannelsFor, type OutboundEvent } from "@/lib/realtime/channels";
-import { Case, FollowUp, Job, User, type Channel } from "@/models";
+import { Case, FollowUp, Job, User, type Channel, type Role } from "@/models";
+
+/** Who a follow-up can be assigned to (four roles only, 4 Dec 2026: district officers were removed). */
+export const FOLLOW_UP_ROLES: readonly Role[] = ["COUNSELLOR", "NHAA_SUPERVISOR"];
 
 const ID = (v: unknown) => String(v);
 const iso = (d: unknown) => new Date(d as string | number | Date).toISOString();
@@ -62,7 +65,6 @@ export async function listFollowUps(
     const caseFilter: Record<string, unknown> = {};
     if (scope.kind === "own") caseFilter.assignedCounsellorId = new mongoose.Types.ObjectId(scope.userId); // A.6b
     if (scope.kind === "district") caseFilter.districtId = new mongoose.Types.ObjectId(scope.districtId);
-    if (scope.kind === "state") caseFilter.stateId = new mongoose.Types.ObjectId(scope.stateId);
     if (q.caseId) caseFilter._id = new mongoose.Types.ObjectId(q.caseId);
     filter.caseId = { $in: await Case.find(caseFilter).distinct("_id") };
   }
@@ -84,8 +86,8 @@ export async function createFollowUp(
   // Default: the assigned counsellor, else whoever schedules it.
   const assignedToId = body.assignedToId ?? (loaded.caseDoc.assignedCounsellorId ? ID(loaded.caseDoc.assignedCounsellorId) : user.id);
   if (body.assignedToId) {
-    const ok = await User.exists({ _id: body.assignedToId, isActive: true, role: { $in: ["COUNSELLOR", "NHAA_SUPERVISOR", "DISTRICT_OFFICER"] } });
-    if (!ok) throw new ApiError("VALIDATION_FAILED", "Assign the follow-up to an active counsellor, supervisor or district officer");
+    const ok = await User.exists({ _id: body.assignedToId, isActive: true, role: { $in: FOLLOW_UP_ROLES } });
+    if (!ok) throw new ApiError("VALIDATION_FAILED", "Assign the follow-up to an active counsellor or supervisor");
   }
   const doc = await FollowUp.create({ caseId: loaded.caseDoc._id, dueAt, channel: body.channel, assignedToId, status: "SCHEDULED" });
   await Promise.all([

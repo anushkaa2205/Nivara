@@ -2,8 +2,12 @@
  * Approval inbox, decisions and referrals (tasks 6.1, 6.3; FR-REC-05/07/08, AC-REC-03/05).
  *
  * Only a human decision turns a proposal into a referral. A referral is the ONLY
- * thing police and welfare roles ever receive: docket, type, action, location hint,
+ * thing the police ever receive: docket, type, action, location hint,
  * contact route, urgency, status (C-ETH-02, CLAUDE.md rule 8).
+ *
+ * Four roles (4 Dec 2026): a referral goes to the police liaison (police intervention), or stays inside the
+ * helpline as a support task for the counsellor (medical, legal aid, witness protection, rehabilitation). Internal
+ * tasks are listed and moved along on the case page; nothing about them is sent outside the helpline.
  */
 import mongoose, { type Types } from "mongoose";
 import {
@@ -22,15 +26,12 @@ import { ForbiddenError, serializeReferral } from "@/core/policies/serializers";
 import { ApiError } from "@/lib/problem";
 import { roleChannel, type OutboundEvent } from "@/lib/realtime/channels";
 import { publish } from "@/lib/realtime/publish";
-import { Case, District, Recommendation, Referral, User, type ReferralStatus, type Role, type SupportType } from "@/models";
+import { Case, Recommendation, Referral, User, type ReferralStatus, type Role, type SupportType } from "@/models";
 import { checkDecision, checkReferralText, checkReferralTransition, contactRoute, referralDueAt, type RecommendationStatus } from "./rules";
 
 const ID = (v: unknown) => String(v);
 const iso = (d: unknown) => new Date(d as string | number | Date).toISOString();
 const isId = (v: string) => /^[a-f0-9]{24}$/.test(v);
-
-/** District officers decide police and protection proposals only (§4 matrix). */
-const DISTRICT_DECIDE_TYPES: readonly SupportType[] = ["POLICE_INTERVENTION", "WITNESS_PROTECTION"];
 
 // --- referral → DTO ----------------------------------------------------------
 
@@ -51,8 +52,19 @@ interface ReferralDocLike {
   createdAt?: unknown;
 }
 
-export function referralResource(r: { targetRole: string; districtId?: unknown }): PolicyResource {
-  return { districtId: r.districtId ? ID(r.districtId) : null, referralTargetRole: r.targetRole as Role };
+/** `assignedCounsellorId`: the case's counsellor, so a counsellor's own-case check can pass (4 Dec 2026). */
+export function referralResource(r: { targetRole: string; districtId?: unknown }, assignedCounsellorId?: string | null): PolicyResource {
+  return {
+    districtId: r.districtId ? ID(r.districtId) : null,
+    referralTargetRole: r.targetRole as Role,
+    ...(assignedCounsellorId !== undefined ? { assignedCounsellorId } : {}),
+  };
+}
+
+/** The counsellor each case is assigned to, for referral access checks. */
+async function counsellorsOf(caseIds: unknown[]): Promise<Map<string, string | null>> {
+  const cases = await Case.find({ _id: { $in: caseIds } }).select("assignedCounsellorId").lean();
+  return new Map(cases.map((c) => [ID(c._id), c.assignedCounsellorId ? ID(c.assignedCounsellorId) : null]));
 }
 
 function referralDto(r: ReferralDocLike): ReferralDto {
@@ -73,16 +85,17 @@ function referralDto(r: ReferralDocLike): ReferralDto {
 }
 
 /** Role-shaped referral. Throws 403 when the user may not see it. */
-export function shapeReferral(user: PolicyUser, r: ReferralDocLike): ReferralDto {
-  return serializeReferral(user, referralDto(r), referralResource(r));
+export function shapeReferral(user: PolicyUser, r: ReferralDocLike, assignedCounsellorId?: string | null): ReferralDto {
+  return serializeReferral(user, referralDto(r), referralResource(r, assignedCounsellorId));
 }
 
-/** Real-time events for a referral: only the target role in its district (§7). */
+/**
+ * Real-time events for a referral: only the police liaisons of its district (§7). Internal tasks send no event;
+ * the case page's list refreshes itself.
+ */
 function referralEvents(event: "referral.created" | "referral.updated", r: ReferralDocLike): OutboundEvent[] {
-  if (!r.districtId) return [];
-  const data = referralDto(r); // already minimal; same fields every role in that channel may see
-  const roles = new Set<Role>([r.targetRole as Role, "DISTRICT_OFFICER"]);
-  return [...roles].map((role) => ({ channel: roleChannel(role, ID(r.districtId)), event, data }));
+  if (!r.districtId || r.targetRole !== "POLICE_LIAISON") return [];
+  return [{ channel: roleChannel("POLICE_LIAISON", ID(r.districtId)), event, data: referralDto(r) }]; // already minimal
 }
 
 // --- approval inbox (GET /recommendations) ----------------------------------------------
@@ -98,12 +111,7 @@ export async function recommendationInbox(
   if (q.responsibleRole) filter.responsibleRole = q.responsibleRole;
   if (q.needsReview === "true") Object.assign(filter, { status: "AUTO_TRIGGERED", type: "EMERGENCY_SUPPORT", postReviewedAt: null });
 
-  let districtId = q.districtId;
-  if (scope.kind === "district") {
-    if (districtId && districtId !== scope.districtId) throw new ForbiddenError();
-    districtId = scope.districtId;
-    filter.type = { $in: DISTRICT_DECIDE_TYPES };
-  }
+  const districtId = q.districtId;
   if (districtId) {
     const caseIds = await Case.find({ districtId }).distinct("_id");
     filter.caseId = { $in: caseIds };
@@ -127,7 +135,7 @@ export async function recommendationInbox(
   const items = page.flatMap((r) => {
     const c = byCase.get(ID(r.caseId));
     if (!c) return [];
-    const resource: PolicyResource = { districtId: c.districtId ? ID(c.districtId) : null, recommendationType: r.type as SupportType };
+    const resource: PolicyResource = { districtId: c.districtId ? ID(c.districtId) : null };
     if (!access(user, "recommendation.decide", resource)) return [];
     return [
       {
@@ -149,12 +157,10 @@ export async function decideRecommendation(user: PolicyUser & { name: string }, 
   if (!isId(id)) throw new ApiError("NOT_FOUND");
   const rec = await Recommendation.findById(id).lean();
   if (!rec) throw new ApiError("NOT_FOUND");
-  const caseDoc = await Case.findById(rec.caseId).select("docketNumber districtId stateId isPortal").lean();
+  const caseDoc = await Case.findById(rec.caseId).select("docketNumber districtId isPortal").lean();
   if (!caseDoc) throw new ApiError("NOT_FOUND");
   const resource: PolicyResource = {
     districtId: caseDoc.districtId ? ID(caseDoc.districtId) : null,
-    stateId: caseDoc.stateId ? ID(caseDoc.stateId) : null,
-    recommendationType: rec.type as SupportType,
   };
   // A.6b (AL-D16): a counsellor decides only on proposals for cases assigned to them.
   const holder = await Case.findById(rec.caseId).select("assignedCounsellorId").lean();
@@ -251,7 +257,7 @@ export async function decideRecommendation(user: PolicyUser & { name: string }, 
 
 export async function listReferrals(
   user: PolicyUser,
-  q: { status?: ReferralStatus[]; type?: SupportType[]; overdue?: "true" | "false"; limit: number; cursor?: string },
+  q: { status?: ReferralStatus[]; type?: SupportType[]; overdue?: "true" | "false"; caseId?: string; internal?: "true" | "false"; limit: number; cursor?: string },
   now = new Date(),
 ): Promise<{ items: ReferralDto[]; nextCursor: string | null }> {
   const scope = listScope(user, "referral.list");
@@ -259,13 +265,22 @@ export async function listReferrals(
   const filter: Record<string, unknown> = {};
   if (scope.kind === "district") {
     filter.districtId = new mongoose.Types.ObjectId(scope.districtId);
-    // Police and welfare see their own role's referrals only.
-    if (user.role === "POLICE_LIAISON" || user.role === "WELFARE_OFFICER") filter.targetRole = user.role;
-  } else if (scope.kind === "state") {
-    filter.districtId = { $in: await District.find({ stateId: scope.stateId }).distinct("_id") };
+    // The police see their own role's referrals only.
+    if (user.role === "POLICE_LIAISON") filter.targetRole = user.role;
   } else if (scope.kind === "own") {
     filter.caseId = { $in: await Case.find({ assignedCounsellorId: scope.userId }).distinct("_id") }; // A.6b
   }
+  if (q.caseId) {
+    const own = filter.caseId as { $in: unknown[] } | undefined;
+    if (own && !own.$in.some((c) => ID(c) === q.caseId)) return { items: [], nextCursor: null };
+    filter.caseId = new mongoose.Types.ObjectId(q.caseId);
+  }
+  // internal=true: tasks handled inside the helpline (never shown to the police); internal=false: police tasks.
+  if (q.internal === "true") {
+    if (user.role === "POLICE_LIAISON") return { items: [], nextCursor: null };
+    filter.targetRole = "COUNSELLOR";
+  }
+  if (q.internal === "false") filter.targetRole = "POLICE_LIAISON";
   if (q.status?.length) filter.status = { $in: q.status };
   if (q.type?.length) filter.type = { $in: q.type };
   if (q.overdue === "true") Object.assign(filter, { dueAt: { $lt: now }, status: { $in: ["PENDING", "ACCEPTED", "IN_PROGRESS"] } });
@@ -273,12 +288,14 @@ export async function listReferrals(
   const offset = decodeCursor(q.cursor);
   // Projection whitelists the fields; case links never leave this function.
   const rows = await Referral.find(filter)
-    .select("docketNumber isPortal type targetRole districtId actionRequested locationHint contactRoute urgency dueAt status outcomeNote createdAt")
+    .select("caseId docketNumber isPortal type targetRole districtId actionRequested locationHint contactRoute urgency dueAt status outcomeNote createdAt")
     .sort({ status: 1, dueAt: 1, _id: 1 })
     .skip(offset)
     .limit(q.limit + 1)
     .lean();
-  const items = rows.slice(0, q.limit).map((r) => shapeReferral(user, r as ReferralDocLike));
+  const page = rows.slice(0, q.limit);
+  const counsellors = user.role === "COUNSELLOR" ? await counsellorsOf(page.map((r) => r.caseId)) : null;
+  const items = page.map((r) => shapeReferral(user, r as ReferralDocLike, counsellors ? (counsellors.get(ID(r.caseId)) ?? null) : undefined));
   return { items, nextCursor: rows.length > q.limit ? encodeCursor(offset + q.limit) : null };
 }
 
@@ -291,12 +308,14 @@ async function loadReferral(id: string) {
 
 export async function getReferral(user: PolicyUser, id: string): Promise<ReferralDto> {
   const r = await loadReferral(id);
-  return shapeReferral(user, r.toObject() as ReferralDocLike);
+  const counsellor = user.role === "COUNSELLOR" ? ((await counsellorsOf([r.caseId])).get(ID(r.caseId)) ?? null) : undefined;
+  return shapeReferral(user, r.toObject() as ReferralDocLike, counsellor);
 }
 
 export async function updateReferral(user: PolicyUser, id: string, body: ReferralPatch): Promise<ReferralDto> {
   const r = await loadReferral(id);
-  if (!access(user, "referral.update", referralResource(r))) throw new ForbiddenError();
+  const counsellor = user.role === "COUNSELLOR" ? ((await counsellorsOf([r.caseId])).get(ID(r.caseId)) ?? null) : undefined;
+  if (!access(user, "referral.update", referralResource(r, counsellor))) throw new ForbiddenError();
   const from = r.status as ReferralStatus;
   const check = checkReferralTransition(from, body.status, body.declinedReason);
   if (!check.ok) throw new ApiError(check.code, check.detail);
@@ -319,5 +338,5 @@ export async function updateReferral(user: PolicyUser, id: string, body: Referra
     metadata: { from, to: body.status },
   });
   await publish(referralEvents("referral.updated", updated as ReferralDocLike));
-  return shapeReferral(user, updated as ReferralDocLike);
+  return shapeReferral(user, updated as ReferralDocLike, counsellor);
 }
