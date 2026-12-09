@@ -6,7 +6,7 @@
  *  - sends signed-out visitors to /login (an optimistic check only: real
  *    authorisation happens on the server in every page and route handler).
  *
- * Every other page (home, Track your case, the complaint portal at /start, /login, password reset):
+ * Every other page (home, the complainant account pages under /account, the complaint portal at /start, /login, password reset):
  *  - leaving the staff area signs staff out (4 Dec 2026). A signed-in staff member who opens one of these
  *    pages loses the session cookie, so coming back always asks for the password again, whether through
  *    "Staff login", the back button, a bookmark or a typed address. The cookie is also removed from this

@@ -53,4 +53,4 @@ export function consentRequest(c: PortalConsent, language: string) {
   return { noticeVersion: "2026-11-v1", language, ...c, audioRetention: false };
 }
 
-export const DEFAULT_DISTRICT = "MH-PUN";
+export { DEFAULT_DISTRICT } from "@/lib/portal-defaults";

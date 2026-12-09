@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * ConsentCard (plan §6.3, 2 Dec 2026): one permission per card. The whole card is the label, so a tap
- * anywhere toggles it; a checkbox underneath keeps it keyboard- and screen-reader-native. "More about
- * this" opens the details without toggling. Required cards say so; optional ones show On/Off.
+ * One permission (plan §6.3; flat rows since round K, 9 Dec 2026). The rows sit in a list split by hairlines, not in
+ * separate cards. The required agreement is a checkbox the person ticks themselves (never ticked in advance); the
+ * optional choices are switches on the right. The whole row is the label, so a tap anywhere toggles it, and a real
+ * checkbox underneath keeps it keyboard- and screen-reader-native (optional ones are announced as switches).
+ * "More about this" opens the details without toggling. `offNote` says what leaving an optional choice off means.
  */
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -17,6 +19,7 @@ export function ConsentCard({
   onChange,
   required,
   agreeLabel,
+  offNote,
   disabled,
   testId,
 }: {
@@ -26,44 +29,81 @@ export function ConsentCard({
   checked: boolean;
   onChange: (v: boolean) => void;
   required?: boolean;
-  /** Required cards: the words next to the box ("I understand and agree") */
+  /** Required rows: the words next to the box ("I understand and agree") */
   agreeLabel?: string;
+  /** Optional rows: what "off" means, shown while it is off */
+  offNote?: string;
   disabled?: boolean;
   testId?: string;
 }) {
   const t = useTranslations("portal.consent");
   const id = useId();
+  const box = (
+    <input
+      id={id}
+      type="checkbox"
+      role={required ? undefined : "switch"}
+      className="peer sr-only"
+      checked={checked}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.checked)}
+      aria-describedby={`${id}-body`}
+    />
+  );
   return (
-    <div
-      className={`rounded-2xl border bg-surface transition-colors ${checked ? (required ? "border-brand" : "border-brand bg-brand-soft/30") : "border-line"} ${disabled ? "opacity-75" : "hover:border-brand/60"}`}
-      data-testid={testId}
-      data-checked={checked}
-    >
-      <label htmlFor={id} className={`flex gap-4 p-5 ${disabled ? "cursor-default" : "cursor-pointer"}`}>
-        <input id={id} type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} aria-describedby={`${id}-body`} />
-        <span
-          aria-hidden
-          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-2 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${checked ? "border-brand bg-brand text-white" : "border-ink-3/60 bg-surface"}`}
-        >
-          {checked && <Check className="size-4" strokeWidth={3} />}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="font-semibold text-ink">{title}</span>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${required ? "bg-sand-soft text-ink-2" : checked ? "bg-brand text-white" : "bg-surface-2 text-ink-2"}`}>
-              {required ? t("required") : checked ? t("on") : t("off")}
+    <div className={`py-4 ${disabled ? "opacity-75" : ""}`} data-testid={testId} data-checked={checked}>
+      {required ? (
+        <label htmlFor={id} className={`flex gap-3.5 ${disabled ? "cursor-default" : "cursor-pointer"}`}>
+          {box}
+          <span
+            aria-hidden
+            className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-2 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${checked ? "border-brand bg-brand text-white" : "border-ink-3/60 bg-surface"}`}
+          >
+            {checked && <Check className="size-4" strokeWidth={3} />}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <span className="font-semibold text-ink">{title}</span>
+              <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-deep">{t("required")}</span>
+            </span>
+            <span id={`${id}-body`} className="text-body-sm leading-relaxed text-ink-2">
+              {body}
+            </span>
+            {agreeLabel && <span className="mt-1 text-body-sm font-semibold text-ink">{agreeLabel}</span>}
+          </span>
+        </label>
+      ) : (
+        <label htmlFor={id} className={`flex items-start justify-between gap-4 ${disabled ? "cursor-default" : "cursor-pointer"}`}>
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="font-semibold text-ink">
+              {title}
+              <span className="sr-only">
+                {" "}
+                ({checked ? t("on") : t("off")})
+              </span>
+            </span>
+            <span id={`${id}-body`} className="text-body-sm leading-relaxed text-ink-2">
+              {body}
             </span>
           </span>
-          <span id={`${id}-body`} className="text-sm leading-relaxed text-ink-2">
-            {body}
+          {box}
+          <span
+            aria-hidden
+            className={`relative mt-0.5 h-[1.625rem] w-11 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${checked ? "bg-brand" : "bg-ink-3/75"}`}
+          >
+            <span className={`absolute top-[3px] size-5 rounded-full bg-white shadow-sm transition-[left] ${checked ? "left-[21px]" : "left-[3px]"}`} />
           </span>
-          {required && agreeLabel && <span className="mt-1 text-sm font-medium text-ink">{agreeLabel}</span>}
-        </span>
-      </label>
+        </label>
+      )}
+      {!required && !checked && offNote && (
+        <p className="mt-2.5 rounded-lg bg-warn-soft px-3 py-2 text-sm leading-relaxed text-ink" data-testid={testId ? `${testId}-off` : undefined}>
+          {offNote}
+        </p>
+      )}
       {more && (
-        <details className="group border-t border-line/70 px-5 pb-1">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center text-sm font-medium text-brand [&::-webkit-details-marker]:hidden">{t("learnMore")}</summary>
-          <p className="pb-4 pl-10 text-sm leading-relaxed text-ink-2">{more}</p>
+        <details className={`group mt-1 ${required ? "pl-[2.375rem]" : ""}`}>
+          <summary className="flex min-h-10 w-fit cursor-pointer list-none items-center text-sm font-medium text-brand underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">{t("learnMore")}</summary>
+          <p className="pb-1 text-sm leading-relaxed text-ink-2">{more}</p>
         </details>
       )}
     </div>

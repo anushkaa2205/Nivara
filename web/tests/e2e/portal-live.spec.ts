@@ -7,7 +7,7 @@
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import mongoose from "mongoose";
-import { freshIp, staffLogin, withDb } from "./helpers";
+import { complainantSignUp, freshIp, staffLogin, withDb } from "./helpers";
 
 const VOICE = resolve(__dirname, "../../../analysis-service/tests/fixtures/audio/pauses_en.wav");
 const CONSENT = { noticeVersion: "2026-11-v1", language: "en", textAnalysis: true, voiceAnalysis: true, shareWithCounsellor: true, followUpContact: false, audioRetention: false };
@@ -35,6 +35,7 @@ test("Speak on \"Tell us what happened\": choosing Speak claims the mic line (wh
     Object.defineProperty(window, "SpeechRecognition", { value: undefined });
     Object.defineProperty(window, "webkitSpeechRecognition", { value: undefined });
   });
+  await complainantSignUp(page); // filing needs an account (9 Dec 2026)
   await page.goto("/start");
   await page.getByTestId("consent-core").locator("label").click();
   await page.getByTestId("consent-voiceAnalysis").locator("label").click();
@@ -55,10 +56,7 @@ test("Speak on \"Tell us what happened\": choosing Speak claims the mic line (wh
   await expect(page.locator("[data-band]")).toHaveCount(0);
   await page.getByTestId("continue").click();
   await expect(page.getByTestId("organise")).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId("continue").click();
-  if (await page.getByTestId("clarify-when").isVisible()) await page.getByTestId("when-UNKNOWN").check();
-  await page.getByTestId("full-name").fill("Test Speaker");
-  await page.getByTestId("phone").fill("9876543210");
+  if (await page.getByTestId("when-UNKNOWN").isVisible()) await page.getByTestId("when-UNKNOWN").check();
   await page.getByTestId("continue").click();
   await page.getByTestId("mine").check();
   await page.getByTestId("submit").click();

@@ -37,11 +37,12 @@ const ENDPOINTS: [string, () => Promise<{ GET: Handler }>][] = [
   ["cases/{id}", () => import("@/app/api/v1/staff/cases/[id]/route") as Promise<{ GET: Handler }>],
 ];
 
-describe("police and welfare never get voice or emotion data", () => {
+// Four staff roles since 4 Dec 2026: police liaison is the only outside role left.
+describe("police never get voice or emotion data", () => {
   for (const [path, load] of ENDPOINTS) {
     it(path, { timeout: 60_000 }, async () => {
       const { GET } = await load();
-      for (const role of ["POLICE_LIAISON", "WELFARE_OFFICER"] as const) {
+      for (const role of ["POLICE_LIAISON"] as const) {
         state.user = staff(role);
         const res = await GET(get(path.replace("{id}", ID)), { params: Promise.resolve({ id: ID }) });
         expect(res.status, `${role} ${path}`).toBe(403);
@@ -57,8 +58,8 @@ describe("police and welfare never get voice or emotion data", () => {
   });
 });
 
-describe("the reduced case view has no scoring settings", () => {
-  it("district officers get band and SVI only", async () => {
+describe("scoring settings in the case view", () => {
+  it("supervisors see the scoring settings; police cannot open the case at all", async () => {
     const { serializeCaseDetail } = await import("@/core/policies/serializers");
     const full = {
       id: ID,
@@ -77,8 +78,7 @@ describe("the reduced case view has no scoring settings", () => {
       scoring: { version: 1, dimensionWeights: { FEAR_ANXIETY: 0.12 }, bandThresholds: { moderate: 30, high: 55, critical: 75 } },
     } as Parameters<typeof serializeCaseDetail>[1];
     const resource = { districtId: "d".repeat(24), stateId: "e".repeat(24) };
-    const reduced = serializeCaseDetail({ id: "u1", role: "DISTRICT_OFFICER", districtId: "d".repeat(24) }, full, resource);
-    expect(reduced.scoring).toBeUndefined();
+    expect(() => serializeCaseDetail({ id: "u1", role: "POLICE_LIAISON", districtId: "d".repeat(24) }, full, resource)).toThrow();
     const sup = serializeCaseDetail({ id: "u1", role: "NHAA_SUPERVISOR" }, full, resource);
     expect(sup.scoring?.bandThresholds.high).toBe(55);
   });

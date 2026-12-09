@@ -6,7 +6,7 @@
 import { record } from "@/core/audit/record";
 import { db } from "@/lib/db";
 import { User } from "@/models/user";
-import type { Role } from "@/models/enums";
+import { ROLES, type Role } from "@/models/enums";
 import { verifyPassword } from "./password";
 
 export interface StaffIdentity {
@@ -46,6 +46,8 @@ export async function checkPassword(email: string, password: string): Promise<St
   const u = await User.findOne({ email: email.toLowerCase().trim() }).select("+passwordHash").lean();
   const ok = await verifyPassword(password, u?.passwordHash);
   if (!u || !ok || !u.isActive) return null;
+  // An account still holding a removed role (left over from before 4 Dec 2026) cannot sign in.
+  if (!(ROLES as readonly string[]).includes(u.role)) return null;
   return identityOf(u);
 }
 

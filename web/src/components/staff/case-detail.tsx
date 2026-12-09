@@ -14,6 +14,7 @@ import { RecommendationActions } from "./recommendation-actions";
 import { SupportTasks } from "./support-tasks";
 import { useEnumLabel } from "./use-labels";
 import { AssignmentPanel } from "./assignment-panel";
+import { CaseActivity } from "./case-activity";
 import { ComplaintPanel } from "./complaint-panel";
 import { OversightPanel } from "./oversight-panel";
 import { VoiceAnalysis } from "./voice-analysis/voice-analysis";
@@ -166,23 +167,63 @@ function Highlighted({ text, spans }: { text: string; spans: { start: number; en
   return <>{parts}</>;
 }
 
+/**
+ * SVI per assessment, oldest to newest, on the same 0–100 scale and band thresholds as the bar above
+ * (FR-CASE-03). It fills the rest of the card, so the card has no empty space when the panel beside it is
+ * taller. Lines are drawn in a stretched SVG; dots and labels are HTML, so they keep their shape at any width.
+ */
 function Timeline({ points }: { points: Assessment[] }) {
   const t = useTranslations("staff.case");
-  if (points.length < 2) return null;
-  const w = 320;
-  const h = 70;
-  const xs = (i: number) => (i / (points.length - 1)) * (w - 10) + 5;
-  const ys = (v: number) => h - 5 - (v / 100) * (h - 10);
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last) return null;
+  if (points.length < 2) {
+    return (
+      <div className="mt-auto border-t border-line pt-3">
+        <h3 className="section-title">{t("sviTrend")}</h3>
+        <p className="mt-1 text-sm text-ink-3">{t("sviTrendOne")}</p>
+      </div>
+    );
+  }
+  const x = (i: number) => 2 + (i / (points.length - 1)) * 96;
+  const y = (v: number) => 100 - Math.max(0, Math.min(100, v));
+  const line = points.map((p, i) => `${x(i)},${y(p.svi)}`).join(" ");
+  const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-20 w-full max-w-sm" role="img" aria-label={t("sviOverTime", { values: points.map((p) => p.svi).join(", ") })}>
-      {THRESHOLDS.map((t) => (
-        <line key={t} x1="0" x2={w} y1={ys(t)} y2={ys(t)} stroke="currentColor" strokeOpacity="0.12" />
-      ))}
-      <polyline fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" points={points.map((p, i) => `${xs(i)},${ys(p.svi)}`).join(" ")} />
-      {points.map((p, i) => (
-        <circle key={p.id} cx={xs(i)} cy={ys(p.svi)} r="2.5" fill="var(--brand)" />
-      ))}
-    </svg>
+    <div className="flex min-h-0 flex-1 flex-col gap-2 border-t border-line pt-3" data-testid="svi-timeline">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="section-title">{t("sviTrend")}</h3>
+        <span className="text-xs text-ink-3">{t("sviTrendCount", { count: points.length })}</span>
+      </div>
+      <div className="relative min-h-32 flex-1 pl-8">
+        <div className="relative h-full" role="img" aria-label={t("sviOverTime", { values: points.map((p) => p.svi).join(", ") })}>
+          <svg className="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            {[0, ...THRESHOLDS, 100].map((v) => (
+              <line key={v} x1="0" x2="100" y1={y(v)} y2={y(v)} stroke="currentColor" strokeOpacity="0.12" vectorEffect="non-scaling-stroke" />
+            ))}
+            <polygon points={`${x(0)},100 ${line} ${x(points.length - 1)},100`} fill="var(--brand)" fillOpacity="0.08" />
+            <polyline fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" points={line} />
+          </svg>
+          {points.map((p, i) => (
+            <span
+              key={p.id}
+              title={`${p.svi} · ${when(p.createdAt)}`}
+              className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-surface"
+              style={{ left: `${x(i)}%`, top: `${y(p.svi)}%` }}
+            />
+          ))}
+        </div>
+        {[0, ...THRESHOLDS, 100].map((v) => (
+          <span key={v} aria-hidden className="num absolute left-0 w-6 -translate-y-1/2 text-right text-[0.6875rem] text-ink-3" style={{ top: `${y(v)}%` }}>
+            {v}
+          </span>
+        ))}
+      </div>
+      <div className="num flex justify-between pl-8 text-[0.6875rem] text-ink-3">
+        <span>{when(first.createdAt)}</span>
+        <span>{when(last.createdAt)}</span>
+      </div>
+    </div>
   );
 }
 
@@ -565,13 +606,23 @@ export function CaseDetailView({ caseId, assignmentChannels }: { caseId: string;
         </form>
         <div className="card card-pad flex flex-col gap-3 text-sm">
           <h2 className="section-title">{t("actionsNotes")}</h2>
-          <div className="flex flex-wrap gap-2">
-            {["UNDER_REVIEW", "ACTION_TAKEN", "CLOSED"].map((s) => (
-              <button key={s} type="button" onClick={() => patch({ status: s })} className="btn btn-secondary btn-sm">
-                {t("markAs", { status: e("status", s) })}
-              </button>
-            ))}
-          </div>
+          {c.status === "CLOSED" ? (
+            <ReopenForm
+              caseId={caseId}
+              onDone={(m) => {
+                setMsg(m);
+                void load();
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {["UNDER_REVIEW", "ACTION_TAKEN", "CLOSED"].map((s) => (
+                <button key={s} type="button" onClick={() => patch({ status: s })} className="btn btn-secondary btn-sm">
+                  {t("markAs", { status: e("status", s) })}
+                </button>
+              ))}
+            </div>
+          )}
           <form onSubmit={scheduleFollowUp} className="flex flex-wrap items-center gap-2" data-testid="followup-form">
             <label htmlFor="fu-due" className="text-xs text-ink-2">
               {t("followUp")}
@@ -628,6 +679,72 @@ export function CaseDetailView({ caseId, assignmentChannels }: { caseId: string;
           </ul>
         </div>
       </section>
+
+      {/* Phase C: everything recorded on the case, append-only (audit log + assessments). Reloads with the case. */}
+      <CaseActivity caseId={caseId} refreshKey={c} />
     </div>
+  );
+}
+
+/**
+ * Reopening a closed case (Phase C): a closed case cannot simply be marked "Under review" again; it is reopened,
+ * with a written reason kept as a case note, and goes back to Under review.
+ */
+function ReopenForm({ caseId, onDone }: { caseId: string; onDone: (msg: string) => void }) {
+  const t = useTranslations("staff.case.reopen");
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function submit(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const reason = String(new FormData(ev.currentTarget).get("reason") ?? "").trim();
+    if (reason.length < 5) return setProblem(t("reasonShort"));
+    setBusy(true);
+    const r = await send("POST", `/api/v1/staff/cases/${caseId}/reopen`, { reason });
+    setBusy(false);
+    if (!r.ok) return setProblem(t("failed"));
+    setOpen(false);
+    setProblem(null);
+    onDone(t("done"));
+  }
+
+  if (!open)
+    return (
+      <div>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(true)} data-testid="reopen-case">
+          {t("button")}
+        </button>
+      </div>
+    );
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2 rounded-lg bg-surface-2/70 p-3" data-testid="reopen-form" noValidate>
+      <p className="font-medium text-ink">{t("title")}</p>
+      <p className="text-xs text-ink-3">{t("hint")}</p>
+      <label htmlFor="reopen-reason" className="text-xs text-ink-2">
+        {t("reason")}
+      </label>
+      <textarea id="reopen-reason" name="reason" rows={2} maxLength={500} className="field" aria-invalid={!!problem} aria-describedby={problem ? "reopen-problem" : undefined} />
+      {problem && (
+        <p id="reopen-problem" role="alert" className="text-xs text-danger">
+          {problem}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+          {t("confirm")}
+        </button>
+        <button
+          type="button"
+          className="btn btn-quiet btn-sm"
+          onClick={() => {
+            setOpen(false);
+            setProblem(null);
+          }}
+        >
+          {t("cancel")}
+        </button>
+      </div>
+    </form>
   );
 }

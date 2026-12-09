@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import { db } from "@/lib/db";
 import { piiDb } from "@/lib/pii-db";
 import { ASSESS_MODELS } from "@/models";
+import { PersonAccount, PersonCode, PersonReset, PersonSession } from "@/models/person";
 import { SubjectIdentity } from "@/models/subject-identity";
 
 async function main() {
@@ -25,13 +26,16 @@ async function main() {
   }
 
   const pii = await piiDb();
-  try {
-    const model = SubjectIdentity();
-    await model.syncIndexes();
-    console.log(`ok   ${model.modelName.padEnd(16)} ${(await model.listIndexes()).length} indexes (PII database)`);
-  } catch (err) {
-    failed++;
-    console.error(`FAIL SubjectIdentity: ${(err as Error).message}`);
+  // The PII database: the identity vault and the complainant accounts (9 Dec 2026).
+  for (const make of [SubjectIdentity, PersonAccount, PersonCode, PersonSession, PersonReset]) {
+    const model = make();
+    try {
+      await model.syncIndexes();
+      console.log(`ok   ${model.modelName.padEnd(16)} ${(await model.listIndexes()).length} indexes (PII database)`);
+    } catch (err) {
+      failed++;
+      console.error(`FAIL ${model.modelName}: ${(err as Error).message}`);
+    }
   }
 
   await pii.close();

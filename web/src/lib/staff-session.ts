@@ -10,7 +10,7 @@ import { auth } from "@/auth";
 import type { PolicyUser } from "@/core/policies/rbac";
 import { db } from "@/lib/db";
 import { canOpen, pageHref, type StaffPageKey } from "@/lib/staff-nav";
-import type { Role } from "@/models/enums";
+import { ROLES, type Role } from "@/models/enums";
 import { User } from "@/models/user";
 
 export interface StaffUser extends PolicyUser {
@@ -36,6 +36,8 @@ export const currentStaff = cache(async function currentStaff(): Promise<StaffUs
   await db();
   const u = await User.findById(id).lean();
   if (!u || !u.isActive) return null;
+  // A removed role (before 4 Dec 2026) has no portal: treat the session as signed out.
+  if (!(ROLES as readonly string[]).includes(u.role)) return null;
   // Supervisor portal part 5: a supervisor's force logout ends every session that signed in before it.
   if (sessionEnded(u.sessionsValidAfter ?? null, session.user.signedInAt ?? 0)) return null;
   return {

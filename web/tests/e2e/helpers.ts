@@ -1,5 +1,5 @@
 /** Shared helpers for end-to-end tests. Staff logins come from the git-ignored seed output; nothing is printed. */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import mongoose from "mongoose";
@@ -158,4 +158,30 @@ export async function releaseDemoAssignments(): Promise<void> {
   if (!assignedByTests.length) return;
   const ids = assignedByTests.splice(0);
   await withDb((db) => db.collection("cases").updateMany({ _id: { $in: ids } }, { $unset: { assignedCounsellorId: "", assignment: "" } }));
+}
+
+/**
+ * Complainant accounts (9 Dec 2026): creates and signs in a fresh complainant on the page's browser context. The
+ * sign-up code is read from the development mail folder (`web/.mail-output`, written when SMTP is not set up).
+ */
+export async function complainantSignUp(page: Page, opts: { phone?: string; districtCode?: string } = {}): Promise<{ email: string; password: string; phone: string }> {
+  const email = `complainant-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
+  const password = "e2e-pass-12345";
+  const phone = opts.phone ?? "9876543210";
+  const r = await page.request.post("/api/person/sign-up", { data: { fullName: "Test Complainant", email, phone, password, language: "en", districtCode: opts.districtCode ?? "MH-PUN" } });
+  if (!r.ok()) throw new Error(`sign-up failed: ${r.status()}`);
+  const dir = resolve(__dirname, "../../.mail-output");
+  let code: string | undefined;
+  for (let i = 0; i < 40 && !code; i++) {
+    for (const f of readdirSync(dir).sort().reverse()) {
+      const m = JSON.parse(readFileSync(resolve(dir, f), "utf8")) as { to: string; text: string };
+      if (m.to === email) code = m.text.match(/\b(\d{6})\b/)?.[1];
+      if (code) break;
+    }
+    if (!code) await page.waitForTimeout(250);
+  }
+  if (!code) throw new Error("no sign-up code in .mail-output (is SMTP set up? the e2e tests need it off)");
+  const v = await page.request.post("/api/person/sign-up/verify", { data: { email, code } });
+  if (!v.ok()) throw new Error(`verify failed: ${v.status()}`);
+  return { email, password, phone };
 }

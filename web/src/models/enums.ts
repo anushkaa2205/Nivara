@@ -122,5 +122,6 @@ export type AssignmentEndReason = (typeof ASSIGNMENT_END_REASONS)[number];
 /** Stages that count towards a counsellor's open-case limit (AL-D11). */
 export const OPEN_CASE_STATUSES: readonly CaseStatus[] = ["NEW", "UNDER_REVIEW", "ACTION_TAKEN"];
 /** Supervisor portal part 6: a supervisor's reason saved as a case note (assignment, flag, police escalation). */
-export const CASE_NOTE_KINDS = ["ASSIGNMENT", "FLAG", "UNFLAG", "POLICE"] as const;
+/** CLOSE and REOPEN (9 Dec 2026): the written reason for closing (High/Critical without a follow-up) and for reopening */
+export const CASE_NOTE_KINDS = ["ASSIGNMENT", "FLAG", "UNFLAG", "POLICE", "CLOSE", "REOPEN"] as const;
 export type CaseNoteKind = (typeof CASE_NOTE_KINDS)[number];

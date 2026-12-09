@@ -31,7 +31,7 @@ describe("which addresses are the staff area", () => {
   });
 
   it("ends the session on the public pages, the complaint portal and the sign-in pages", () => {
-    for (const path of ["/", "/track", "/track/NHAA-2026-MH-004512", "/start", "/start/speak", "/login", "/forgot-password", "/reset-password"]) {
+    for (const path of ["/", "/account", "/account/sign-in", "/account/profile", "/start", "/start/speak", "/login", "/forgot-password", "/reset-password"]) {
       expect(endsStaffSession(path), path).toBe(true);
     }
   });
@@ -51,7 +51,7 @@ describe("which addresses are the staff area", () => {
   it("treats the staff API as staff, except its own sign-in routes", () => {
     expect(isStaffPath("/api/v1/staff/cases")).toBe(true);
     expect(isStaffPath("/api/v1/staff/auth/login")).toBe(false);
-    expect(isStaffPath("/api/portal/track")).toBe(false);
+    expect(isStaffPath("/api/person/sign-in")).toBe(false);
   });
 });
 

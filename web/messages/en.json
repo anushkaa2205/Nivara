@@ -69,6 +69,7 @@
       "track": "Track your complaint",
       "staffLogin": "Staff login",
       "openPortal": "Open my portal",
+      "menu": "Menu",
       "menuOpen": "Open menu",
       "menuClose": "Close menu",
       "language": "Language",
@@ -83,7 +84,10 @@
       "login": "Login",
       "trackCase": "Track your case",
       "privacy": "Privacy",
-      "faqs": "FAQs"
+      "faqs": "FAQs",
+      "myCases": "My cases",
+      "myAccount": "My account",
+      "signIn": "Sign in"
     },
     "footer": {
       "tagline": "Register a complaint and follow it, in your own words and your own language.",
@@ -91,14 +95,6 @@
       "colHelp": "Learn more",
       "colNow": "Help right now",
       "privacy": "Your privacy"
-    },
-    "trackForm": {
-      "label": "Docket ID",
-      "button": "Track",
-      "invalid": "A docket ID looks like NHAA-2026-MH-004512.",
-      "eyebrow": "Track a case",
-      "loading": "Loading",
-      "progress": "Progress"
     },
     "meta": {
       "track": "Track a case",
@@ -120,7 +116,7 @@
     "home": {
       "metaTitle": "Nivara · Share what happened, in your own words",
       "headline": "You are not alone. Tell us what happened, in your own words.",
-      "lead": "Register a complaint by writing or speaking. Trained helpline staff read it and arrange support, and your docket ID lets you follow every step.",
+      "lead": "Register a complaint by writing or speaking. Trained helpline staff read it and arrange support, and your account lets you follow every step.",
       "register": "Register a complaint",
       "preferTalk": "Prefer to talk? Call NHAA helpline 14566.",
       "factFree": "Free to use",
@@ -130,10 +126,10 @@
       "featLanguagesBody": "English, Hindi, Marathi, Tamil and Bengali.",
       "featWaysBody": "Whichever is easier for you.",
       "featTrackTitle": "Follow every step",
-      "featTrackBody": "Your docket ID shows where it stands.",
+      "featTrackBody": "Your account shows where each one stands.",
       "portalOff": "This portal is resting right now. If you need help, call the NHAA helpline 14566, or 112 in an emergency.",
       "trackCardTitle": "Already registered?",
-      "trackCardLead": "Enter your docket ID to see where your complaint stands.",
+      "trackCardLead": "Sign in to see every complaint you have filed, where it stands and the support arranged.",
       "journeyTitle": "What you will see as it moves",
       "lawsTitle": "The laws behind NHAA 14566",
       "lawsLead": "The Ministry of Social Justice and Empowerment runs the NHAA helpline to spread awareness of two Acts, and to follow up that what they promise a victim is actually done.",
@@ -151,7 +147,7 @@
       "step1Title": "Share in your own words",
       "step1Body": "Write or speak. A few simple questions may follow; you can skip any of them or stop at any time.",
       "step2Title": "You get a case number",
-      "step2Body": "When you submit, your case is registered and you see its docket ID. Keep it to follow your case.",
+      "step2Body": "When you submit, your case is registered with a reference number and appears in My cases.",
       "step3Title": "Trained staff arrange support",
       "step3Body": "Helpline staff read what you shared and decide on support. With your case number you can see when support is arranged.",
       "privacyTitle": "Your privacy and safety",
@@ -159,14 +155,14 @@
       "priv1Title": "Trained staff read it",
       "priv1Body": "Counsellors and supervisors at the helpline read what you share, to arrange the right support.",
       "priv2Title": "Police see only what they need",
-      "priv2Body": "If police or welfare officers are asked to help, they get only the referral approved for them, never your words.",
+      "priv2Body": "If the police are asked to help, they get only the action request approved for them, never your words.",
       "priv3Title": "You decide what is analysed",
       "priv3Body": "Before you start, you choose whether your words and your voice may be analysed.",
       "priv4Title": "Leave in one tap",
       "priv4Body": "Quick exit, at the top of every page, closes Nivara at once and opens a neutral site. Back will not bring you here.",
       "faqTitle": "Questions people ask",
       "faq1Q": "Is it free?",
-      "faq1A": "Yes. Registering and tracking a complaint costs nothing, and so does calling the helpline 14566.",
+      "faq1A": "Yes. Registering and following a complaint costs nothing, and so does calling the helpline 14566.",
       "faq2Q": "Do I have to write?",
       "faq2A": "No. Write or speak, whichever is easier. You can also call 14566 and talk to someone.",
       "faq3Q": "Which languages can I use?",
@@ -174,14 +170,18 @@
       "faq4Q": "Can I skip questions?",
       "faq4A": "Yes. You can skip any question, and stop at any time.",
       "faq5Q": "How do I follow my complaint?",
-      "faq5A": "When you register, you get a docket ID such as NHAA-2026-MH-004512. Enter it under Track your complaint to see where it stands and what support has been arranged.",
+      "faq5A": "Sign in and open My cases. Each complaint shows its reference number (such as NHAA-2026-MH-004512), where it stands and what support has been arranged.",
       "faq6Q": "What if I am in danger right now?",
       "faq6A": "Call 112 now. If something you share suggests you are in danger, Nivara shows emergency options straight away.",
       "urgentTitle": "In danger right now? Call 112.",
       "urgentBody": "To talk to someone at the NHAA helpline, call 14566.",
       "call112": "Call 112",
-      "call14566": "Call 14566"
-    }
+      "call14566": "Call 14566",
+      "openMyCases": "Open My cases",
+      "signInToFollow": "Sign in to follow them",
+      "createAccount": "Create an account"
+    },
+    "loading": "Loading"
   },
   "login": {
     "home": "Nivara home",
@@ -207,11 +207,23 @@
     "stepDone": "done",
     "steps": {
       "begin": "Before you begin",
-      "review": "Review",
+      "review": "Review and submit",
       "registered": "Registered",
-      "tell": "Your account",
-      "organise": "Organise",
-      "clarify": "Details"
+      "tell": "What happened",
+      "organise": "Check the details"
+    },
+    "stepSub": {
+      "begin": "Where it goes, your choices",
+      "tell": "In your own words",
+      "organise": "Correct anything, fill gaps",
+      "review": "Nothing is sent until you submit"
+    },
+    "rail": {
+      "privacyTitle": "Your privacy",
+      "privacyBody": "Helpline staff read your words only if you allow it. Nothing is registered until you submit.",
+      "privacyLink": "How your words are used",
+      "talkTitle": "Rather talk to someone?",
+      "call": "Call 14566"
     },
     "meta": {
       "start": "Register a complaint"
@@ -231,14 +243,13 @@
     },
     "begin": {
       "title": "Register a complaint.",
-      "subtitle": "Take your time. You stay in control.",
       "lead": "Tell us what happened in your own words. We help you organise it into a complaint, you check every detail, and nothing is registered until you confirm it.",
       "language": "Language",
       "languageHint": "The whole site and the questions will be in this language.",
       "district": "Your district",
       "districtHint": "So that the right district team receives your case.",
       "coreTitle": "To use this portal",
-      "optionalTitle": "Your choice",
+      "optionalTitle": "Your choices",
       "optionalLead": "These stay off unless you turn them on. You can share either way.",
       "needAgree": "Please tick the box above to continue. If you'd rather not, you can call 14566 and talk to someone instead.",
       "locked": "These choices were set when your complaint was started, so they can't be changed now. To choose differently, exit and start again.",
@@ -246,13 +257,11 @@
       "talk": "I'd rather talk to someone",
       "talkTitle": "You can talk to someone now",
       "talkBody": "Call the NHAA helpline, or 112 in an emergency.",
-      "howTitle": "How it works",
-      "how1": "Tell us what happened, in your own words. You can write or speak, and pick photos or documents to keep beside it.",
-      "how2": "Nivara organises your account into the details a complaint needs, using only your own words. You check and correct it.",
-      "how3": "You add anything missing, and your name and phone number so the helpline can reach you.",
-      "how4": "You review the whole complaint and submit it when you are ready.",
-      "how5": "You get a reference number to follow your complaint, and the team for your district receives it.",
-      "backToAccount": "Back to your account"
+      "backToAccount": "Back to your account",
+      "districtNote": "Your complaint goes to this district's team.",
+      "change": "Change",
+      "usualTitle": "Your usual choices",
+      "usualLead": "These are the choices you made last time. Change them for this complaint if you like."
     },
     "consent": {
       "required": "Required",
@@ -273,12 +282,14 @@
       "shareWithCounsellor": {
         "title": "Letting helpline counsellors read your words",
         "body": "Trained counsellors and supervisors at the helpline may read what you share, to arrange the right support.",
-        "more": "If you leave this off, staff still see that a case was registered and any safety alert, but they cannot open your words. That can make it harder for them to help you."
+        "more": "If you leave this off, staff still see that a case was registered and any safety alert, but they cannot open your words. That can make it harder for them to help you.",
+        "offNote": "Off: staff will see that a complaint was registered, but cannot open your words."
       },
       "followUpContact": {
         "title": "Follow-up support",
         "body": "Helpline staff may follow up with you about your safety and support after your complaint.",
-        "more": "Your phone number is needed to register a complaint. With this on, staff may also use it to check in with you afterwards. Keep your reference number: you can quote it when you call 14566."
+        "more": "Your phone number is needed to register a complaint. With this on, staff may also use it to check in with you afterwards. Keep your reference number: you can quote it when you call 14566.",
+        "offNote": "Off: staff won't check in with you after your complaint. You can always call 14566."
       }
     },
     "privacy": {
@@ -289,7 +300,7 @@
       "processQ": "How it is used",
       "processA": "Every message gets a safety check. With your agreement, automated tools look for warning signs to help staff see how urgent your case is. Names and numbers are removed before anything goes to an outside AI service. It is not a diagnosis, and people make every decision.",
       "accessQ": "Who can see it",
-      "accessA": "Helpline counsellors and supervisors read your complaint only if you allow it. Your name and phone number are kept separately, encrypted, and shown only to a supervisor, or to the counsellor handling your complaint if you allow it. The district officer sees complaints from your district. Police and welfare officers get only a referral approved for them, never your words.",
+      "accessA": "Helpline counsellors and supervisors read your complaint only if you allow it. Your name and phone number are kept separately, encrypted, and shown only to a supervisor, or to the counsellor handling your complaint if you allow it. Police get only an action request approved for them, never your words.",
       "keepQ": "How long it is kept",
       "keepA": "Your messages are deleted automatically 365 days after your case ends. Audio is not stored.",
       "changeQ": "Changing your mind",
@@ -302,7 +313,7 @@
       "filesQ": "Photos and documents",
       "filesA": "You can pick photos and documents to see them beside your account, but they cannot be sent through Nivara yet: they stay on your device and are not part of your complaint. Keep them safe; staff may ask for them.",
       "afterQ": "What happens after you submit",
-      "afterA": "Your complaint is registered and you get a reference number. Helpline staff review new complaints, decide on support and pass them to the right district team. With your reference number you can see where your complaint stands.",
+      "afterA": "Your complaint is registered, gets a reference number and appears in My cases. Helpline staff review new complaints and decide on support. In My cases you can see where your complaint stands.",
       "speechQ": "When you speak",
       "speechA": "Your browser or device turns your speech into text as you talk, in the language you speak; depending on the browser, device and settings, an outside speech-recognition provider may process the audio. Nivara's own audio service also receives your speech in short pieces for the safety check and voice analysis. The audio is not stored. This happens only if you turn on \"Speaking, and how you speak\"."
     },
@@ -350,7 +361,7 @@
       "textKept": "Everything already in the box is kept."
     },
     "review": {
-      "title": "Review your complaint.",
+      "title": "Review and submit.",
       "lead": "This is your own account. Check each part, change anything you need, and submit when you are ready. Nothing is registered until you confirm.",
       "language": "Language",
       "consentTitle": "Your choices",
@@ -358,11 +369,11 @@
       "nextTitle": "What happens next",
       "nextShared": "Trained helpline staff can read your complaint and decide on support.",
       "nextNotShared": "You chose not to let counsellors read your words. Staff will see that a complaint was registered and any safety alert, but not your words.",
-      "nextTrack": "You will get a reference number to follow your complaint.",
+      "nextTrack": "Your complaint will appear in My cases with a reference number.",
       "submit": "Submit complaint",
       "submitting": "Registering your complaint… Please keep this page open.",
       "confirmTitle": "Register this complaint?",
-      "confirmBody": "After you submit, you can't change your complaint here. You will get a reference number to follow it.",
+      "confirmBody": "After you submit, you can't change your complaint here. It will appear in My cases with a reference number.",
       "confirmYes": "Yes, register it",
       "confirmNo": "Not yet",
       "documentLabel": "Your complaint",
@@ -391,18 +402,18 @@
       "title": "Your complaint has been registered.",
       "lead": "Thank you for taking the time to share this. Your complaint has reached the helpline.",
       "docketLabel": "Your reference number",
-      "keep": "Keep this number. You need it to follow your complaint, and when you call the helpline.",
+      "keep": "This complaint is saved in your account. Quote the number when you call the helpline.",
       "copy": "Copy",
       "copied": "Copied",
-      "track": "Track this complaint",
+      "track": "See it in My cases",
       "home": "Back to home",
       "nextTitle": "What happens next",
       "next1": "Helpline staff review new complaints and decide on support.",
-      "next2": "The team for the district you chose receives your complaint.",
+      "next2": "The police liaison for the district you chose may be asked to help.",
       "followUp": "You asked for follow-up support. Staff may contact you on the number you gave; you can also quote your reference number when you call 14566.",
       "helpTitle": "Need to talk to someone now?",
       "registeredOn": "Registered on {date}.",
-      "next3": "With your reference number you can see where your complaint stands and what support has been arranged."
+      "next3": "In My cases you can see where your complaint stands and what support has been arranged."
     },
     "errors": {
       "LINE_BUSY": "Someone else is using the microphone line right now. You can write instead, or try again in a few minutes.",
@@ -438,24 +449,34 @@
     "organise": {
       "workingTitle": "Organising your account…",
       "workingLead": "This takes a few seconds. Only your own words are used.",
-      "title": "Here is your account, organised.",
-      "lead": "We picked out the parts of your account that answer each detail of a complaint. Please check them, and correct anything that is not right.",
-      "leadManual": "Please add the details of your complaint on the next page. Your account is kept exactly as you wrote it.",
+      "title": "Check the details.",
+      "lead": "We picked out the parts of your account that answer each detail. Correct anything that is not right and add what is missing. \"I don't remember\" is a full answer.",
+      "leadManual": "Please add the details of your complaint below. Your account is kept exactly as you wrote it.",
       "draftLabel": "AI-assisted draft, not verified.",
       "draftNote": "Every line below is copied from your own account; nothing has been added or checked. It is your account, not an official finding.",
       "notOrganised": "We could not organise your account automatically this time. That's fine: your account has reached the helpline, and you can add the details yourself.",
-      "originalTitle": "Your account, as you wrote it",
-      "show": "Show",
       "hide": "Hide",
-      "editAccount": "Change your account",
+      "editAccount": "Change them",
       "fieldsLabel": "The details of your complaint",
       "youWrote": "You wrote:",
       "notInAccount": "Not in your account.",
-      "addLater": "You can add this on the next page.",
       "correct": "Correct this",
       "add": "Add this",
       "done": "Done",
-      "continue": "Continue"
+      "continue": "Continue to review",
+      "wordsTitle": "Your words",
+      "showAll": "Show all",
+      "chip": {
+        "add": "Please add",
+        "check": "Please check",
+        "found": "From your words",
+        "yours": "Your answer",
+        "optional": "Optional"
+      },
+      "empty": {
+        "evidence": "Such as people who saw it, or photos or documents you have.",
+        "context": "Anything else the helpline should know."
+      }
     },
     "status": {
       "PROVIDED": "Provided",
@@ -486,18 +507,6 @@
       "OTHER": "Something else"
     },
     "clarify": {
-      "title": "A few details.",
-      "lead": "Only what your account did not fully answer. Answer what you can; you can say you don't remember.",
-      "leadNone": "Your account answered the main questions. We only need your contact details to register your complaint.",
-      "progress": "{done} of {total} answered",
-      "required": "Required",
-      "optional": "Optional",
-      "q": {
-        "when": "When did it happen?",
-        "where": "Would you like to say where it happened?",
-        "who": "Would you like to say who was involved?",
-        "nature": "Which of these describe what happened?"
-      },
       "whenChoice": {
         "EXACT": "I know the date",
         "APPROXIMATE": "Roughly, in my own words",
@@ -537,7 +546,7 @@
         "emailInvalid": "Please check the e-mail address, or leave it empty."
       },
       "fixAbove": "Some details above need your attention.",
-      "continue": "Continue to review"
+      "fromProfile": "These come from your profile. You can change your name and e-mail in your profile after you submit."
     }
   },
   "staff": {
@@ -961,6 +970,9 @@
       "assignedTo": "Assigned to {name}",
       "sviTitle": "Stress vulnerability index",
       "sviOverTime": "SVI over time: {values}",
+      "sviTrend": "SVI over time",
+      "sviTrendCount": "{count, plural, one {# assessment} other {# assessments}}",
+      "sviTrendOne": "One assessment so far. The trend appears after the next one.",
       "noAssessment": "No assessment yet.",
       "overrides": "Safety overrides:",
       "summary": "Summary",
@@ -1012,7 +1024,20 @@
         "ASSIGNMENT": "Assignment reason",
         "FLAG": "Flagged high-risk",
         "UNFLAG": "Flag removed",
-        "POLICE": "Sent to police"
+        "POLICE": "Sent to police",
+        "CLOSE": "Reason for closing",
+        "REOPEN": "Reason for reopening"
+      },
+      "reopen": {
+        "button": "Reopen case",
+        "title": "Reopen this case",
+        "hint": "It goes back to Being reviewed. Your reason is saved with the case.",
+        "reason": "Why is this case being reopened?",
+        "confirm": "Reopen",
+        "cancel": "Cancel",
+        "done": "The case was reopened.",
+        "failed": "The case could not be reopened. Please try again.",
+        "reasonShort": "Give a reason of at least 5 characters."
       }
     },
     "approvals": {
@@ -1505,7 +1530,29 @@
       "email": "E-mail",
       "none": "No complaint form is registered with this case.",
       "noAccess": "The person did not allow counsellors to read their words, so the complaint cannot be opened.",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "yes": "Yes",
+      "no": "No",
+      "notSaid": "Not said",
+      "safeToCall": "Safe to call",
+      "callTime": "Best time",
+      "callTimes": {
+        "ANY": "Any time",
+        "MORNING": "Morning (8 am to 12 pm)",
+        "AFTERNOON": "Afternoon (12 pm to 5 pm)",
+        "EVENING": "Evening (5 pm to 8 pm)"
+      },
+      "leaveMessage": "Message OK",
+      "otherCases": "{count, plural, one {Their other complaint} other {Their # other complaints}}",
+      "changePhone": "Change phone number",
+      "newPhone": "New phone number",
+      "phoneReason": "Reason",
+      "phoneReasonHint": "For example: asked on a call to 14566, old number lost",
+      "savePhone": "Save number",
+      "cancel": "Cancel",
+      "phoneInvalid": "Enter a 10-digit Indian mobile number.",
+      "reasonNeeded": "Write why the number is being changed.",
+      "phoneChangeFailed": "The number could not be changed. Try again."
     },
     "reports": {
       "title": "Reports",
@@ -1624,5 +1671,295 @@
     "unavailable": "The server cannot be reached right now. Try again in a minute.",
     "tooMany": "Too many requests. Please wait a few minutes and try again.",
     "badEmail": "Enter a valid e-mail address."
+  },
+  "person": {
+    "session": {
+      "title": "Are you still there?",
+      "body": "To keep your account safe, you will be signed out in {seconds} seconds.",
+      "stay": "Stay signed in",
+      "signOut": "Sign out"
+    },
+    "rules": {
+      "tooShort": "The password needs at least 10 characters.",
+      "tooLong": "The password can have at most 128 characters.",
+      "needLetter": "The password needs at least one letter.",
+      "needNumber": "The password needs at least one number.",
+      "notEmail": "The password cannot be your e-mail address.",
+      "mismatch": "The two passwords are not the same.",
+      "name": "Please write your full name.",
+      "email": "Please check the e-mail address.",
+      "phone": "Please enter a 10-digit Indian mobile number."
+    },
+    "errors": {
+      "unavailable": "Nivara could not be reached. Please try again in a moment.",
+      "tooMany": "Too many tries. Please wait a few minutes and try again.",
+      "codeInvalid": "That code is not right or has expired. Check the latest e-mail, or ask for a new code.",
+      "emailInUse": "This e-mail address is already used by another account.",
+      "phoneLocked": "Your phone number cannot be changed after a complaint is filed. Call 14566 and a supervisor can change it for you.",
+      "resetInvalid": "This link is not valid any more. Ask for a new one.",
+      "wrongPassword": "The e-mail address or password is not right.",
+      "check": "Please check the details and try again.",
+      "signedOut": "You were signed out. Please sign in again.",
+      "passwordWrong": "The password is not right.",
+      "emailNotSent": "We could not send the e-mail just now. Please try again in a moment."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "lead": "Sign in to register a complaint and follow the ones you have filed.",
+      "email": "E-mail address",
+      "password": "Password",
+      "forgot": "Forgot your password?",
+      "submit": "Sign in",
+      "busy": "Signing in…",
+      "noAccount": "New here?",
+      "createAccount": "Create an account",
+      "notice": {
+        "expired": "You were signed out after 15 minutes without activity, to keep your account safe.",
+        "ended": "You have signed out.",
+        "reset": "Your password has been changed. Sign in with the new one."
+      }
+    },
+    "signUp": {
+      "title": "Create your account",
+      "lead": "You need an account to register a complaint. Your details are filled in for you each time, and you can follow every complaint in one place.",
+      "fullName": "Full name",
+      "email": "E-mail address",
+      "emailHint": "We send a 6-digit code here to check it is yours.",
+      "phone": "Mobile number",
+      "phoneHint": "Helpline staff use it to reach you about your complaints. It cannot be changed by you once a complaint is filed.",
+      "language": "Language",
+      "district": "Your district",
+      "password": "Password",
+      "passwordHint": "At least 10 characters, with a letter and a number.",
+      "confirm": "Password again",
+      "privacy": "Your name, phone number and e-mail are stored encrypted and shown only to helpline staff handling your complaints. Nothing about your complaints is sent to your e-mail.",
+      "submit": "Send me a code",
+      "busy": "Please wait…",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "codeTitle": "Check your e-mail",
+      "codeLead": "We sent a 6-digit code to {email}. Enter it to create your account.",
+      "code": "6-digit code",
+      "codeHint": "The code works for 10 minutes. Check your spam folder if it has not arrived.",
+      "verify": "Create my account",
+      "resend": "Send a new code",
+      "resent": "A new code is on its way. Use the newest one.",
+      "changeDetails": "Change my details"
+    },
+    "forgot": {
+      "title": "Forgot your password",
+      "lead": "Enter your account's e-mail address. If there is an account, we send a link to choose a new password.",
+      "email": "E-mail address",
+      "submit": "Send the link",
+      "busy": "Sending…",
+      "sent": "If an account exists for that address, a link to choose a new password is on its way. It works once, for 30 minutes.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "lead": "After this, you are signed out everywhere and sign in with the new password.",
+      "password": "New password",
+      "passwordHint": "At least 10 characters, with a letter and a number.",
+      "confirm": "New password again",
+      "submit": "Save the new password",
+      "busy": "Saving…",
+      "missing": "This page needs the link from the e-mail. Ask for a new link if it does not work.",
+      "again": "Ask for a new link"
+    },
+    "profile": {
+      "title": "Your profile",
+      "lead": "These details are used for every complaint you file, so you never have to type them again.",
+      "back": "My cases",
+      "detailsTitle": "Your details",
+      "detailsLead": "Helpline staff see these when they handle your complaints.",
+      "fullName": "Full name",
+      "phone": "Mobile number",
+      "phoneHint": "Once you file a complaint, only a helpline supervisor can change this number.",
+      "phoneLockedHint": "Fixed because you have filed a complaint. To change it, call 14566 and ask for a supervisor.",
+      "phoneInvalid": "Please enter a 10-digit Indian mobile number.",
+      "language": "Language",
+      "district": "District",
+      "safeTitle": "Safe contact",
+      "safeLead": "Tell helpline staff how they can reach you without putting you at risk.",
+      "safeToCall": "Is it safe for staff to call you?",
+      "callTime": "Best time to call",
+      "callTimes": {
+        "ANY": "Any time",
+        "MORNING": "Morning (8 am to 12 pm)",
+        "AFTERNOON": "Afternoon (12 pm to 5 pm)",
+        "EVENING": "Evening (5 pm to 8 pm)"
+      },
+      "leaveMessage": "May staff leave a message if you don't answer?",
+      "yes": "Yes",
+      "no": "No",
+      "noCall": "No, please don't call me",
+      "unsaid": "I'd rather not say",
+      "save": "Save my details",
+      "saving": "Saving…",
+      "saved": "Your details are saved.",
+      "emailTitle": "E-mail address",
+      "emailLead": "You sign in with {email}. To change it, we send a code to the new address.",
+      "newEmail": "New e-mail address",
+      "passwordToConfirm": "Your password",
+      "sendCode": "Send a code to the new address",
+      "emailCodeSent": "We sent a 6-digit code to {email}. Enter it to switch to this address.",
+      "code": "6-digit code",
+      "confirmEmail": "Use this address",
+      "cancel": "Cancel",
+      "emailChanged": "Your e-mail address has been changed.",
+      "passwordTitle": "Password",
+      "passwordLead": "Other phones and browsers are signed out when you change it.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "New password again",
+      "passwordHint": "At least 10 characters, with a letter and a number.",
+      "changePassword": "Change password",
+      "passwordChanged": "Your password has been changed.",
+      "memberSince": "Member since {date}",
+      "change": "Change",
+      "changeSection": "Change {section}",
+      "onThisPage": "On this page",
+      "securityTitle": "Sign-in and security",
+      "securityLead": "The e-mail address and password you use to sign in.",
+      "emailHint": "To change it, we send a code to the new address.",
+      "notSaid": "Not said",
+      "notSet": "Not set yet",
+      "passwordSet": "Password set",
+      "privacyTitle": "Privacy choices",
+      "privacyLead": "The choices a new complaint starts with. You see them each time you register a complaint, and can change them for that complaint.",
+      "notChosen": "Not chosen yet",
+      "on": "On",
+      "off": "Off",
+      "choice": {
+        "voiceAnalysis": "Speaking, and how you speak",
+        "shareWithCounsellor": "Letting helpline counsellors read your words",
+        "followUpContact": "Follow-up support"
+      }
+    },
+    "cases": {
+      "title": "My cases",
+      "eyebrow": "Your account",
+      "hello": "Hello, {name}",
+      "lead": "Every complaint you have filed, where it stands, and the support arranged.",
+      "profile": "Profile",
+      "newTitle": "Register a new complaint",
+      "newLead": "Your contact details are filled in from your profile.",
+      "listTitle": "{count, plural, =0 {Your complaints} one {Your complaint} other {Your # complaints}}",
+      "emptyTitle": "No complaints yet",
+      "emptyLead": "When you register a complaint, it appears here with its reference number and where it stands.",
+      "reference": "Reference number",
+      "progress": "Progress",
+      "registered": "Registered",
+      "updated": "Last update",
+      "support": "Support arranged",
+      "noSupport": "Nothing yet. Helpline staff will decide on support.",
+      "callHelp": "Need to talk to someone now? Call the helpline on 14566, or 112 in an emergency.",
+      "editProfile": "Edit profile",
+      "safeDone": "Set",
+      "open": "View details",
+      "natureMore": "+{count} more",
+      "complaint": "Complaint"
+    },
+    "email": {
+      "codeSubject": "Your Nivara code",
+      "signUpCode": "Your code to create your Nivara account is {code}.",
+      "changeCode": "Your code to use this e-mail address for your Nivara account is {code}.",
+      "codeExpires": "It works for {minutes} minutes. Nobody from Nivara will ever ask you for it.",
+      "ignore": "If you did not ask for this, you can ignore this e-mail.",
+      "existsSubject": "About your Nivara account",
+      "exists": "Someone tried to create a Nivara account with this e-mail address, but it already has one. You can sign in, or use \"Forgot your password?\" on the sign-in page.",
+      "signIn": "Sign in to Nivara",
+      "changedSubject": "Your Nivara e-mail address was changed",
+      "changed": "Your Nivara account now uses a different e-mail address. If you did not do this, call the helpline on 14566.",
+      "resetSubject": "Choose a new Nivara password",
+      "reset": "Someone asked to reset the password of your Nivara account. To choose a new password, open the link below.",
+      "resetExpires": "The link works once, for {minutes} minutes. Your password stays the same until you use it.",
+      "resetLink": "Choose a new password"
+    },
+    "shell": {
+      "home": "My cases",
+      "nav": "Your account",
+      "myCases": "My cases",
+      "profile": "Profile",
+      "newComplaint": "New complaint",
+      "menu": "Account menu",
+      "signOut": "Sign out",
+      "help": "Need to talk to someone now? Call the helpline or, in an emergency, 112:"
+    },
+    "case": {
+      "back": "All my complaints",
+      "metaTitle": "Complaint {docket}",
+      "where": "Where it stands",
+      "stepNow": "Now",
+      "details": "About this complaint",
+      "whatHappened": "What you told us about",
+      "none": "Not given",
+      "helpTitle": "Want to talk about this case?",
+      "helpBody": "Call the helpline on 14566 and give your reference number. In an emergency, call 112."
+    }
+  },
+  "timeline": {
+    "title": "Activity",
+    "lead": "Everything recorded on this case, oldest first. Entries are kept as recorded and cannot be edited.",
+    "empty": "Nothing has been recorded on this case yet.",
+    "failed": "The activity could not be loaded. Please try again.",
+    "loading": "Loading activity…",
+    "count": "{count, plural, one {# entry} other {# entries}}",
+    "details": "Details",
+    "actors": {
+      "system": "Nivara (automatic)",
+      "complainant": "Complainant",
+      "staff": "A staff member"
+    },
+    "fields": {
+      "from": "Before",
+      "to": "After",
+      "rule": "Rule",
+      "trigger": "Trigger",
+      "reason": "Reason",
+      "decision": "Decision",
+      "type": "Support",
+      "channel": "Channel",
+      "organised": "Organised from the account",
+      "reopenCount": "Times reopened"
+    },
+    "kinds": {
+      "CASE_CREATED": "Case created",
+      "REGISTERED": "Complaint registered",
+      "ASSESSED": "First assessment: {to}",
+      "BAND_CHANGED": "Band changed: {from} → {to}",
+      "SAFETY_OVERRIDE": "Safety rule set the band to {to}",
+      "BAND_OVERRIDE": "Band changed by hand: {from} → {to}",
+      "ASSIGNED": "Assigned to {to}",
+      "REASSIGNED": "Reassigned: {from} → {to}",
+      "UNASSIGNED": "Back in the pool (was with {from})",
+      "OPENED": "Opened the case",
+      "STATUS_CHANGED": "Stage: {from} → {to}",
+      "SUPPORT_DECIDED": "Support decided: {type}",
+      "FOLLOW_UP_SCHEDULED": "Follow-up scheduled",
+      "FOLLOW_UP_RESCHEDULED": "Follow-up moved",
+      "FOLLOW_UP_DONE": "Follow-up done",
+      "FOLLOW_UP_MISSED": "Follow-up missed",
+      "FOLLOW_UP_CANCELLED": "Follow-up cancelled",
+      "NOTE_ADDED": "Note added",
+      "ATTACHMENT_ADDED": "Document added",
+      "CLOSED": "Case closed",
+      "REOPENED": "Case reopened"
+    },
+    "person": {
+      "title": "What has happened",
+      "lead": "Each step on your case, as it happened.",
+      "you": "You",
+      "helpline": "Helpline staff",
+      "system": "Nivara",
+      "REGISTERED": "You registered this complaint",
+      "ASSIGNED": "A helpline counsellor was assigned to your case",
+      "STATUS_CHANGED": "Your case is now: {to}",
+      "CLOSED": "Your case was closed",
+      "REOPENED": "Your case was opened again",
+      "ATTACHMENT_ADDED": "You added a document"
+    },
+    "showAll": "Show all {count} entries",
+    "showRecent": "Show the latest {count}"
   }
 }

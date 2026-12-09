@@ -41,9 +41,6 @@ export const PortalMessage = z
 export const PortalQuestion = z.object({ text: z.string() }).strict();
 export type PortalQuestion = z.infer<typeof PortalQuestion>;
 
-/** GET /api/portal/track?docket= (plan §6.4): a docket number in NHAA's form. */
-export const TrackQuery = z.object({ docket: z.string().trim().toUpperCase().regex(/^NHAA-\d{4}-[A-Z]{2}-\d{6}$/) });
-
 /**
  * What a public portal page may learn about one message: received, the one allowed risk signal
  * (rule 1) and the assistant's next question (Phase P). Nothing about the assessment.

@@ -18,7 +18,7 @@ export function PrivacyExplanation({ open }: { open?: boolean }) {
       <div className="divide-y divide-line border-y border-line">
         {ITEMS.map((k, i) => (
           <details key={k} className="group" open={open && i === 0}>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[0.9375rem] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-body-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
               {t(`${k}Q`)}
               <ChevronDown className="size-4 shrink-0 text-ink-3 transition-transform group-open:rotate-180" aria-hidden />
             </summary>

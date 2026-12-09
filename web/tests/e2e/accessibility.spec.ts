@@ -5,7 +5,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { freshIp, staffLogin } from "./helpers";
+import { complainantSignUp, freshIp, staffLogin } from "./helpers";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -22,7 +22,17 @@ test("public pages, sign-in and staff dashboards have no WCAG 2.1 AA violations 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await audit(page, "home");
   if (process.env.PORTAL_ENABLED === "true") {
-    // The complaint registration journey (4 Dec 2026): every stage up to Review (nothing is submitted).
+    // Complainant account pages (9 Dec 2026), then the complaint registration journey (4 Dec 2026): every stage up
+    // to Review (nothing is submitted).
+    await page.goto("/account/sign-in");
+    await audit(page, "account: sign in");
+    await page.goto("/account/sign-up");
+    await audit(page, "account: sign up");
+    await complainantSignUp(page);
+    await page.goto("/account");
+    await audit(page, "account: my cases");
+    await page.goto("/account/profile");
+    await audit(page, "account: profile");
     await page.goto("/start");
     await expect(page.getByTestId("begin")).toBeVisible();
     await audit(page, "portal: before you begin");
@@ -33,20 +43,15 @@ test("public pages, sign-in and staff dashboards have no WCAG 2.1 AA violations 
     await page.getByTestId("account").fill("Some people from the next lane keep shouting at my door in the evening.");
     await page.getByTestId("continue").click();
     await expect(page.getByTestId("organise")).toBeVisible({ timeout: 60_000 });
-    await audit(page, "portal: organise");
-    await page.getByTestId("continue").click();
-    await expect(page.getByTestId("clarify")).toBeVisible();
-    await audit(page, "portal: details");
-    if (await page.getByTestId("clarify-when").isVisible()) await page.getByTestId("when-UNKNOWN").check();
-    await page.getByTestId("full-name").fill("Test Person");
-    await page.getByTestId("phone").fill("9876543210");
+    await audit(page, "portal: check the details");
+    if (await page.getByTestId("when-UNKNOWN").isVisible()) await page.getByTestId("when-UNKNOWN").check();
     await page.getByTestId("continue").click();
     await expect(page.getByTestId("review")).toBeVisible();
     await audit(page, "portal: review");
     await page.goto("/start/write"); // old URL: back to the start
     await expect(page).toHaveURL(/\/start$/);
-    await page.goto("/track");
-    await audit(page, "track");
+    await page.goto("/track"); // old address: My cases
+    await expect(page).toHaveURL(/\/account$/);
   }
   await page.goto("/login");
   await audit(page, "login");

@@ -69,7 +69,11 @@ const CaseSchema = new Schema(
 
     firstContactAt: { type: Date, default: Date.now },
     lastActivityAt: { type: Date, default: Date.now },
-    closedAt: Date,
+    closedAt: Date, // the latest closing; earlier ones are in the audit log (case.update / case.close)
+    closedById: { type: ObjectId, ref: "User" }, // who closed it last (9 Dec 2026)
+    // Reopening (9 Dec 2026): only by a staff member, with a written reason (an encrypted REOPEN case note)
+    reopenedAt: Date,
+    reopenCount: { type: Number, default: 0 },
     closedAsTestData: Boolean, // set only by npm run db:close-test-cases (leftover test cases, 3 Dec 2026)
   },
   base,

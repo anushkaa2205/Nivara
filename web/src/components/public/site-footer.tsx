@@ -29,8 +29,8 @@ export async function SiteFooter() {
             <Link href="/start" className={link}>
               {nav("register")}
             </Link>
-            <Link href="/track" className={link}>
-              {nav("track")}
+            <Link href="/account" className={link}>
+              {nav("myCases")}
             </Link>
           </nav>
         )}

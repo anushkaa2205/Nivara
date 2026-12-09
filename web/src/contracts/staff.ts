@@ -261,6 +261,9 @@ export const CasePatchRequest = z
   })
   .refine((p) => p.status !== undefined || p.assignedCounsellorId !== undefined, { message: "nothing to change" });
 
+/** POST /api/v1/staff/cases/{id}/reopen (9 Dec 2026): why a closed case is opened again */
+export const CaseReopenRequest = z.object({ reason: z.string().trim().min(5).max(500) }).strict();
+
 export const AlertQuery = z.object({
   status: z.enum(["OPEN", "ACKNOWLEDGED", "RESOLVED"]).default("OPEN"),
   level: z.enum(["CRITICAL", "HIGH"]).optional(),

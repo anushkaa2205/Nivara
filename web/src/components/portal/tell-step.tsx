@@ -8,8 +8,10 @@
  * paused or stopped, everything in it can be edited. The box is the single source of truth. Nothing is sent while the
  * person types: Continue sends the account and organises it. What is in the box is kept only in this
  * browser tab until then (no draft is saved anywhere, and the page says so).
+ * Round K (9 Dec 2026): one framed writing box; Write | Speak is a segmented switch with Attach beside it, the box
+ * itself has no inner border, and its footer says where the words are kept. "You might include" sits below.
  */
-import { ArrowLeft, ArrowRight, Keyboard, Mic, Paperclip } from "lucide-react";
+import { ArrowRight, Keyboard, Lock, Mic, Paperclip } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AttachmentInput, AttachmentTray } from "./attachment-tray";
@@ -17,7 +19,7 @@ import { MAX_FILES, type Rejection } from "./attachments";
 import { EmergencyPanel } from "./emergency-panel";
 import { MAX_ACCOUNT } from "./journey-model";
 import { usePortal } from "./portal-provider";
-import { ErrorLine, StepHeader } from "./portal-shell";
+import { BackButton, ErrorLine, PRIMARY_ACTION, StepActions, StepHeader } from "./portal-shell";
 import { VoiceInput, type Listening } from "./voice-input";
 
 export function TellStep({ canTakeOver }: { canTakeOver: boolean }) {
@@ -51,9 +53,12 @@ export function TellStep({ canTakeOver }: { canTakeOver: boolean }) {
     if (mode === "write") boxRef.current?.focus({ preventScroll: true });
   }, [mode]);
 
-  const tool = "inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45";
+  const seg = "inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45";
+  const segOn = "bg-surface text-ink shadow-[0_1px_2px_rgb(20_24_31/0.12)]";
+  const segOff = "text-ink-2 hover:text-ink";
+  const tool = "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45";
   const idle = "text-ink-2 hover:bg-surface-2 hover:text-ink";
-  const on = "bg-brand-soft text-brand ring-1 ring-brand/25";
+  const on = "bg-brand-soft text-brand-deep";
 
   return (
     <div className="flex flex-col gap-6" data-testid="tell">
@@ -61,14 +66,19 @@ export function TellStep({ canTakeOver }: { canTakeOver: boolean }) {
 
       {p.emergency && <EmergencyPanel panel={p.emergency} />}
 
-      <section className="flex flex-col rounded-3xl border border-line bg-surface shadow-[0_1px_2px_rgb(12_26_31/0.04),0_16px_40px_-24px_rgb(12_26_31/0.22)]" aria-label={t("tell.boxLabel")}>
-        <div role="toolbar" aria-label={t("tell.waysLabel")} className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2 md:px-4">
-          <button type="button" aria-pressed={mode === "write"} disabled={recording} onClick={() => setMode("write")} className={`${tool} ${mode === "write" ? on : idle}`} data-testid="mode-write">
-            <Keyboard className="size-4" aria-hidden /> {t("tell.write")}
-          </button>
-          <button type="button" aria-pressed={mode === "speak"} disabled={recording} onClick={() => setMode("speak")} className={`${tool} ${mode === "speak" ? on : idle}`} data-testid="mode-speak">
-            <Mic className="size-4" aria-hidden /> {t("tell.speak")}
-          </button>
+      <section
+        className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-shadow focus-within:border-brand/50 focus-within:ring-2 focus-within:ring-brand/15"
+        aria-label={t("tell.boxLabel")}
+      >
+        <div role="toolbar" aria-label={t("tell.waysLabel")} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-2.5 md:px-3">
+          <div className="inline-grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1">
+            <button type="button" aria-pressed={mode === "write"} disabled={recording} onClick={() => setMode("write")} className={`${seg} ${mode === "write" ? segOn : segOff}`} data-testid="mode-write">
+              <Keyboard className="size-4" aria-hidden /> {t("tell.write")}
+            </button>
+            <button type="button" aria-pressed={mode === "speak"} disabled={recording} onClick={() => setMode("speak")} className={`${seg} ${mode === "speak" ? segOn : segOff}`} data-testid="mode-speak">
+              <Mic className="size-4" aria-hidden /> {t("tell.speak")}
+            </button>
+          </div>
           <button
             type="button"
             disabled={recording || p.files.length >= MAX_FILES}
@@ -97,7 +107,7 @@ export function TellStep({ canTakeOver }: { canTakeOver: boolean }) {
           </div>
         )}
 
-        <div className="px-4 pb-3 pt-4 md:px-6">
+        <div>
           <label htmlFor="account" className="sr-only">
             {t("tell.boxLabel")}
           </label>
@@ -117,7 +127,7 @@ export function TellStep({ canTakeOver }: { canTakeOver: boolean }) {
               rows={12}
               placeholder={recording ? "" : t("tell.placeholder")}
               aria-describedby="account-hint"
-              className={`block min-h-[18rem] w-full resize-y rounded-2xl border bg-paper/50 px-4 py-3.5 text-base leading-relaxed text-ink [scrollbar-gutter:stable] placeholder:text-ink-3 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/20 ${listening === "listening" ? "border-brand/50" : "border-line focus:border-brand/50"}`}
+              className={`block min-h-[17rem] w-full resize-y border-0 bg-surface px-4 py-4 text-[1.0625rem] leading-relaxed text-ink [scrollbar-gutter:stable] placeholder:text-ink-3 focus:outline-none md:px-5 ${listening === "listening" ? "bg-brand-soft/20" : ""}`}
               data-testid="account"
               data-listening={listening}
             />
@@ -126,7 +136,7 @@ export function TellStep({ canTakeOver }: { canTakeOver: boolean }) {
               <div
                 ref={overlayRef}
                 aria-hidden
-                className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-2xl border border-transparent px-4 py-3.5 text-base leading-relaxed [scrollbar-gutter:stable]"
+                className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words px-4 py-4 text-[1.0625rem] leading-relaxed [scrollbar-gutter:stable] md:px-5"
                 data-testid="interim"
               >
                 <span className="invisible">{p.account}</span>
@@ -137,10 +147,13 @@ export function TellStep({ canTakeOver }: { canTakeOver: boolean }) {
               </div>
             )}
           </div>
-          <div className="mt-2 flex flex-wrap items-start justify-between gap-2 text-xs text-ink-3">
-            <p id="account-hint" className="max-w-xl leading-relaxed">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-t border-line bg-paper/60 px-4 py-2.5 text-xs text-ink-3 md:px-5">
+            <p id="account-hint" className="flex max-w-xl gap-1.5 leading-relaxed">
+              <Lock className="mt-px size-3.5 shrink-0" aria-hidden />
+              <span>
               {addedHeard ? <span className="font-medium text-ink-2" data-testid="heard-added">{t("tell.heardAdded")} </span> : null}
               {t("tell.keptHere")}
+              </span>
             </p>
             <span className={`tabular-nums ${left < 200 ? "text-danger" : ""}`} aria-live="polite">
               {left < 500 ? t("tell.left", { n: left }) : null}
@@ -149,32 +162,35 @@ export function TellStep({ canTakeOver }: { canTakeOver: boolean }) {
         </div>
 
         {(p.files.length > 0 || rejected.length > 0) && (
-          <div className="border-t border-line px-4 py-3 md:px-6">
+          <div className="border-t border-line px-4 py-3 md:px-5">
             <AttachmentTray rejected={rejected} onDismiss={() => setRejected([])} />
           </div>
         )}
       </section>
 
-      <details className="rounded-2xl bg-sand-soft/70 px-5 py-1 text-sm text-ink-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center font-medium text-ink [&::-webkit-details-marker]:hidden">{t("tell.helpTitle")}</summary>
-        <ul className="mb-4 flex list-disc flex-col gap-1.5 pl-5 leading-relaxed">
-          <li>{t("tell.help1")}</li>
-          <li>{t("tell.help2")}</li>
-          <li>{t("tell.help3")}</li>
+      <section className="rounded-xl bg-surface-2 px-5 py-4 text-body-sm text-ink-2" aria-labelledby="include-title" data-testid="might-include">
+        <h2 id="include-title" className="font-semibold text-ink">
+          {t("tell.helpTitle")}
+        </h2>
+        <ul className="mt-2 flex flex-col gap-1.5 leading-relaxed">
+          {[t("tell.help1"), t("tell.help2"), t("tell.help3")].map((line) => (
+            <li key={line} className="flex gap-2.5">
+              <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-marigold" />
+              {line}
+            </li>
+          ))}
         </ul>
-      </details>
+      </section>
 
-      {changedSinceSent && <p className="rounded-xl bg-sage-soft px-4 py-3 text-sm text-ink-2" data-testid="account-changed">{t("tell.changed")}</p>}
+      {changedSinceSent && <p className="rounded-lg bg-warn-soft px-4 py-3 text-body-sm text-ink" data-testid="account-changed">{t("tell.changed")}</p>}
       {p.error && <ErrorLine text={t(`errors.${p.error}`)} />}
 
-      <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <button type="button" onClick={() => p.goTo("begin")} disabled={p.busy || recording} className="btn btn-quiet" data-testid="back">
-          <ArrowLeft className="size-4" aria-hidden /> {t("nav.back")}
-        </button>
-        <button type="button" onClick={() => void p.organise()} disabled={p.busy || recording || !p.account.trim()} className="btn btn-primary btn-lg rounded-xl" data-testid="continue">
+      <StepActions>
+        <BackButton onClick={() => p.goTo("begin")} disabled={p.busy || recording} />
+        <button type="button" onClick={() => void p.organise()} disabled={p.busy || recording || !p.account.trim()} className={PRIMARY_ACTION} data-testid="continue">
           {p.busy ? t("tell.sending") : t("tell.continue")} <ArrowRight className="size-4" aria-hidden />
         </button>
-      </div>
+      </StepActions>
     </div>
   );
 }

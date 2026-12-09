@@ -7,7 +7,7 @@ import type { EmergencyPanel as Panel } from "@/contracts/interaction";
  */
 export function EmergencyPanel({ panel }: { panel: Panel }) {
   return (
-    <section role="alert" className="rounded-xl border-2 border-danger bg-danger-soft p-4" data-testid="emergency-panel">
+    <section role="alert" className="rounded-xl border border-danger/40 bg-danger-soft p-4" data-testid="emergency-panel">
       <p className="text-base font-semibold text-danger">{panel.message}</p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-3">
         {panel.numbers.map((n) => (

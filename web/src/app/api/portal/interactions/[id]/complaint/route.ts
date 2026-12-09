@@ -5,9 +5,12 @@
  * `PUT /api/v1/integration/…/complaint`. The page then calls `/end` for the docket number. Allowed after
  * the input time cap (like Submit); refused once the case has ended. Sending it again replaces the
  * stored complaint, so a retried submit never registers twice.
- * Public: only this browser's own cases.
+ * Public: only this browser's own cases. Since 9 Dec 2026 the contact details are always the signed-in person's
+ * profile, whatever the page sent.
  */
 import { PortalComplaint, type PortalComplaintReceipt } from "@/contracts/portal";
+import { requirePerson } from "@/core/person/http";
+import { contactForComplaint } from "@/core/person/service";
 import { passThrough } from "@/core/portal/assistant";
 import { callModule } from "@/core/portal/client";
 import { publicPortalRoute } from "@/core/portal/public";
@@ -22,7 +25,9 @@ interface Reply {
 
 export const POST = publicPortalRoute({ body: PortalComplaint, limit: "other", owned: true }, async ({ req, params, body }) => {
   const id = String(params.id);
-  const { added, ...complaint } = body;
+  const person = await requirePerson(req);
+  const { added, ...sent } = body;
+  const complaint = { ...sent, complainant: await contactForComplaint(person.accountId) };
   const receipt: PortalComplaintReceipt = { ok: true, showEmergencyPanel: false, emergency: null };
   if (added) {
     const m = await callModule<Reply>(originOf(req), `/interactions/${id}/messages`, { json: { text: added, sender: "VICTIM", inputMethod: "TEXT" } });

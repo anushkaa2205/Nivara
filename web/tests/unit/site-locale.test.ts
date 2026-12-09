@@ -18,8 +18,8 @@ describe("site language (P.5)", () => {
     expect(c).toMatch(/^NEXT_LOCALE=ta; Path=\/; Max-Age=31536000; SameSite=Lax$/);
   });
 
-  it("has every public, login and track string in all five languages", () => {
-    const en = leafKeys(MESSAGES.en).filter((k) => /^(public|login|track|languageNames)\./.test(k));
+  it("has every public, login, track and account string in all five languages", () => {
+    const en = leafKeys(MESSAGES.en).filter((k) => /^(public|login|track|person|languageNames)\./.test(k));
     expect(en.length).toBeGreaterThan(30);
     for (const lang of SITE_LOCALES) {
       const have = new Set(leafKeys(MESSAGES[lang]));

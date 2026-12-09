@@ -28,6 +28,7 @@ import { toVictimLang, type EmergencyPanel, type VictimLang } from "@/contracts/
 import { consentRequest, DEFAULT_CONSENT, DEFAULT_DISTRICT, type PortalConsent } from "./consent-fields";
 import type { PickedFile } from "./attachments";
 import { joinSpoken } from "./speech-captions";
+import { ACTIVITY_EVENT } from "@/core/person/timing";
 import {
   addedText,
   clarifyFields,
@@ -51,6 +52,8 @@ interface PortalState {
   setDistrict(v: string): void;
   consent: PortalConsent;
   setConsent(v: PortalConsent): void;
+  /** The optional choices start from the person's last complaint (shown as a summary they can change) */
+  rememberedConsent: boolean;
   /** The core part of consent was agreed (required to start) */
   agreed: boolean;
   setAgreed(v: boolean): void;
@@ -79,7 +82,7 @@ interface PortalState {
   draft: ComplaintDraft | null;
   form: ComplaintForm;
   setForm(update: (f: ComplaintForm) => ComplaintForm): void;
-  /** The questions Clarify asks, fixed when the person reaches it (so a question never vanishes while answered) */
+  /** The details "Check the details" opens for an answer, fixed when the account is organised (so nothing vanishes while answered) */
   clarify: ClarifyField[];
 
   /** Files picked (previews only, never uploaded) */
@@ -109,12 +112,36 @@ export function usePortal(): PortalState {
   return c;
 }
 
-export function PortalProvider({ children }: { children: React.ReactNode }) {
+/** The signed-in person's contact details and district (9 Dec 2026): every complaint is filed under their account. */
+export interface PortalProfile {
+  fullName: string;
+  phone: string;
+  email: string;
+  districtCode: string | null;
+  /** The optional consent choices of the person's last complaint (null: never made) */
+  consentDefaults: Pick<PortalConsent, "voiceAnalysis" | "shareWithCounsellor" | "followUpContact"> | null;
+}
+
+type RememberedConsent = PortalProfile["consentDefaults"];
+
+/** The core purpose is agreed separately each time; the optional choices start from the person's last ones. */
+function consentWith(remembered: RememberedConsent): PortalConsent {
+  return remembered ? { ...DEFAULT_CONSENT, ...remembered } : DEFAULT_CONSENT;
+}
+
+function formWith(profile: PortalProfile | null): ComplaintForm {
+  const f = emptyForm();
+  return profile ? { ...f, fullName: profile.fullName, phone: profile.phone, email: profile.email } : f;
+}
+
+export function PortalProvider({ children, profile = null }: { children: React.ReactNode; profile?: PortalProfile | null }) {
   const locale = useLocale();
   const tf = useTranslations("portal.fields");
   const tn = useTranslations("portal.nature");
-  const [district, setDistrict] = useState(DEFAULT_DISTRICT);
-  const [consent, setConsent] = useState<PortalConsent>(DEFAULT_CONSENT);
+  const [district, setDistrict] = useState(profile?.districtCode ?? DEFAULT_DISTRICT);
+  // The server keeps the choices each complaint starts with; this copy follows them for the next complaint in this tab.
+  const [remembered, setRemembered] = useState<RememberedConsent>(profile?.consentDefaults ?? null);
+  const [consent, setConsent] = useState<PortalConsent>(() => consentWith(profile?.consentDefaults ?? null));
   const [agreed, setAgreed] = useState(false);
   const [stage, setStage] = useState<StepKey>("begin");
   const [language, setLanguage] = useState<VictimLang | null>(null);
@@ -130,7 +157,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [messageIds, setMessageIds] = useState<string[]>([]);
   const [organising, setOrganising] = useState(false);
   const [draft, setDraft] = useState<ComplaintDraft | null>(null);
-  const [form, setFormState] = useState<ComplaintForm>(emptyForm);
+  const [form, setFormState] = useState<ComplaintForm>(() => formWith(profile));
   const [clarify, setClarify] = useState<ClarifyField[]>([]);
   const [files, setFilesState] = useState<PickedFile[]>([]);
   const idRef = useRef<string | null>(null);
@@ -174,6 +201,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       }
       idRef.current = r.data.interactionId;
       setInteractionId(r.data.interactionId);
+      setRemembered({ voiceAnalysis: consent.voiceAnalysis, shareWithCounsellor: consent.shareWithCounsellor, followUpContact: consent.followUpContact });
       setLanguage(lang);
       return r.data.interactionId;
     })();
@@ -209,6 +237,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
   const appendSpoken = useCallback<PortalState["appendSpoken"]>((words) => {
     setAccount((a) => joinSpoken(a, words).slice(0, MAX_ACCOUNT));
+    window.dispatchEvent(new Event(ACTIVITY_EVENT)); // speaking counts as activity for the idle sign-out
   }, []);
 
   const organise = useCallback<PortalState["organise"]>(async () => {
@@ -244,24 +273,28 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     setBusy(false);
     if (!d.ok || !d.data) {
       // The account has reached the helpline; the person can still fill the fields in themselves.
-      setDraft({ organised: false, fields: emptyDraftFields() });
-      setFormState((f) => formFromDraft(null, f));
+      const none = { organised: false, fields: emptyDraftFields() };
+      const nf = formFromDraft(null, form);
+      setDraft(none);
+      setFormState(nf);
+      setClarify(clarifyFields(none, nf));
       if (d.code === "INTERACTION_ENDED" || d.code === "NOT_FOUND") setError(errorKey(d.code));
       return;
     }
     // Every quote shown must be found in the box exactly as it stands (the box is the source of truth).
     const next = traceDraft(d.data, text);
+    const nf = formFromDraft(next, form);
     setDraft(next);
-    setFormState((f) => formFromDraft(next, f));
-  }, [account, busy, ensureStarted, messageIds, sentAccount, draft, raise]);
+    setFormState(nf);
+    setClarify(clarifyFields(next, nf)); // the gaps to fill, fixed for this account
+  }, [account, busy, ensureStarted, messageIds, sentAccount, draft, form, raise]);
 
   const goTo = useCallback<PortalState["goTo"]>(
     (s) => {
       setError(null);
-      if (s === "clarify" && stage === "organise") setClarify(clarifyFields(draft, form)); // fixed for this visit
       setStage(s);
     },
-    [stage, draft, form],
+    [],
   );
 
   const submit = useCallback<PortalState["submit"]>(async () => {
@@ -304,7 +337,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     starting.current = null;
     submitting.current = false;
     addedSent.current = null;
-    setConsent(DEFAULT_CONSENT);
+    setConsent(consentWith(remembered));
     setAgreed(false);
     setStage("begin");
     setLanguage(null);
@@ -319,13 +352,14 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     setMessageIds([]);
     setOrganising(false);
     setDraft(null);
-    setFormState(emptyForm());
+    setFormState(formWith(profile));
+    setDistrict(profile?.districtCode ?? DEFAULT_DISTRICT);
     setClarify([]);
     setFilesState((fs) => {
       fs.forEach((f) => f.url && URL.revokeObjectURL(f.url));
       return [];
     });
-  }, []);
+  }, [profile, remembered]);
 
   const setFiles = useCallback<PortalState["setFiles"]>((update) => {
     setFilesState((prev) => {
@@ -345,6 +379,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       setDistrict,
       consent,
       setConsent,
+      rememberedConsent: remembered !== null,
       agreed,
       setAgreed,
       stage,
@@ -377,7 +412,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       submit,
       reset,
     }),
-    [district, consent, agreed, stage, language, interactionId, currentId, emergency, docketNumber, submittedAt, busy, error, micClaimed, account, sentAccount, organising, draft, form, setForm, clarify, files, setFiles, begin, claimMic, audioReply, appendSpoken, organise, goTo, submit, reset],
+    [district, consent, remembered, agreed, stage, language, interactionId, currentId, emergency, docketNumber, submittedAt, busy, error, micClaimed, account, sentAccount, organising, draft, form, setForm, clarify, files, setFiles, begin, claimMic, audioReply, appendSpoken, organise, goTo, submit, reset],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

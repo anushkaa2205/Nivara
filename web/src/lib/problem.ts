@@ -31,6 +31,11 @@ export const ERROR_CODES = {
   // Staff accounts (2 Dec 2026): a new or reset account must choose its own password before anything else
   PASSWORD_CHANGE_REQUIRED: { status: 403, title: "Choose a new password first" },
   RESET_LINK_INVALID: { status: 400, title: "This reset link is not valid any more" },
+  // Complainant accounts (9 Dec 2026)
+  CODE_INVALID: { status: 400, title: "The code is not right or has expired" },
+  EMAIL_IN_USE: { status: 409, title: "This e-mail address is used by another account" },
+  PHONE_LOCKED: { status: 409, title: "The phone number cannot be changed after a complaint is filed" },
+  EMAIL_NOT_SENT: { status: 503, title: "The e-mail could not be sent" },
   RATE_LIMITED: { status: 429, title: "Too many requests" },
   ANALYSIS_DEGRADED: { status: 503, title: "Analysis degraded" },
   INTERNAL: { status: 500, title: "Something went wrong" },

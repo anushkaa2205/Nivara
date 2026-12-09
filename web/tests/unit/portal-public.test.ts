@@ -124,7 +124,7 @@ describe("limits", () => {
     expect(PORTAL_LIMITS.start).toEqual({ limit: 5, windowMs: 600_000 });
     expect(PORTAL_LIMITS.message).toEqual({ limit: 30, windowMs: 60_000 });
     expect("recording" in PORTAL_LIMITS).toBe(false); // P.2: no recordings on the public site
-    expect(PORTAL_LIMITS.track).toEqual({ limit: 20, windowMs: 60_000 });
+    expect("track" in PORTAL_LIMITS).toBe(false); // 9 Dec 2026: complaints are followed in My cases
     expect(PORTAL_LIMITS.daily.limit).toBe(150);
   });
 });

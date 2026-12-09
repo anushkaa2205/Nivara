@@ -2,6 +2,7 @@
  * GET   /api/v1/staff/cases/{id}: case detail (task 5.3), audited as case.view (FR-AUD-01).
  * PATCH /api/v1/staff/cases/{id}: status and assignment (task 5.5, FR-CASE-02/05).
  */
+import { Types } from "mongoose";
 import { CasePatchRequest } from "@/contracts/staff";
 import { record } from "@/core/audit/record";
 import { manualAssign } from "@/core/allocation/service";
@@ -10,12 +11,13 @@ import { addReasonNote, requireReason } from "@/core/cases/oversight";
 import { caseDetail } from "@/core/cases/detail";
 import { loadCaseResource } from "@/core/cases/resource";
 import { syncCaseStatus } from "@/core/cases/sync-status";
+import { checkStageChange } from "@/core/cases/transitions";
 import { caseEventData } from "@/core/pipeline/score";
 import { ApiError } from "@/lib/problem";
 import { queueChannelsFor } from "@/lib/realtime/channels";
 import { publish } from "@/lib/realtime/publish";
 import { route } from "@/lib/route";
-import { Case, FollowUp } from "@/models";
+import { Case, FollowUp, type CaseStatus } from "@/models";
 
 export const GET = route({ auth: "staff", action: "case.read" }, async ({ user, params, authorize }) => {
   const loaded = await loadCaseResource(String(params.id));
@@ -46,20 +48,32 @@ export const PATCH = route({ auth: "staff", action: "case.review", body: CasePat
   const c = await Case.findById(loaded.caseDoc._id);
   if (!c) throw new ApiError("NOT_FOUND");
 
+  // Phase C: a closed case leaves Closed only through POST /reopen, with a reason (never silently).
+  if (body.status) {
+    const stage = checkStageChange(c.status as CaseStatus, body.status);
+    if (!stage.ok) throw new ApiError(stage.code, stage.detail);
+  }
+  let closeReason: string | null = null;
   if (body.status === "CLOSED" && (c.currentBand === "HIGH" || c.currentBand === "CRITICAL")) {
     // FR-REC-09: High/Critical cases close with a follow-up, or a written reason.
     const hasFollowUp = await FollowUp.exists({ caseId: c._id, status: "SCHEDULED" });
     if (!hasFollowUp && (body.reason ?? "").length < 5) throw new ApiError("FOLLOW_UP_REQUIRED", "Schedule a follow-up or give a reason for closing");
+    if (!hasFollowUp) closeReason = (body.reason ?? "").trim();
   }
   const before = { status: c.status, assigned: c.assignedCounsellorId ? String(c.assignedCounsellorId) : null };
   if (body.status) {
     if (body.status !== c.status) c.statusChangedAt = new Date(); // D3: the person's "last updated" moves
     c.status = body.status;
-    if (body.status === "CLOSED") c.closedAt = new Date();
+    if (body.status === "CLOSED" && before.status !== "CLOSED") {
+      c.closedAt = new Date();
+      c.closedById = new Types.ObjectId(user.id);
+    }
   }
   c.waitingSince = new Date(); // a responder acted
   await c.save();
   // A.8: a supervisor's assignment goes through the same service as POST /assign (history, audit, events).
+  // Phase C: the reason for closing without a follow-up is kept (encrypted note), not only checked.
+  if (closeReason) await addReasonNote(String(c._id), user.id, "CLOSE", closeReason);
   if (body.assignedCounsellorId !== undefined && (await manualAssign(String(c._id), body.assignedCounsellorId ?? null, user.id)))
     await addReasonNote(String(c._id), user.id, "ASSIGNMENT", assignReason!);
   await record({

@@ -35,16 +35,16 @@ export function PortalDialog({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby={testId ? `${testId}-title` : undefined}
-      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-raise backdrop:bg-night/40"
+      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-0 text-ink shadow-raise backdrop:bg-ink/40"
       data-testid={testId}
     >
       <div className="flex max-h-[85svh] flex-col">
-        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
-          <h2 id={testId ? `${testId}-title` : undefined} className="display text-xl">
+        <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-3">
+          <h2 id={testId ? `${testId}-title` : undefined} className="text-lg font-semibold">
             {title}
           </h2>
-          <button type="button" onClick={onClose} className="btn btn-quiet btn-sm -mr-2 -mt-1 min-h-10 min-w-10 px-2" aria-label={closeLabel}>
-            <X className="size-4" aria-hidden />
+          <button type="button" onClick={onClose} className="btn btn-quiet btn-sm -mr-2 gap-1 px-2">
+            <X className="size-4" aria-hidden /> {closeLabel}
           </button>
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>

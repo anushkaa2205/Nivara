@@ -29,6 +29,17 @@ const PUBLIC = new Set([
   "v1/staff/health/route.ts", // no data
 ]);
 
+/** Complainant account routes that work without being signed in (they are how a person signs in). */
+const PERSON_OPEN = new Set([
+  "person/sign-up/route.ts",
+  "person/sign-up/verify/route.ts",
+  "person/sign-in/route.ts",
+  "person/sign-out/route.ts",
+  "person/session/route.ts", // says only whether this browser is signed in
+  "person/forgot-password/route.ts",
+  "person/reset-password/route.ts",
+]);
+
 describe("every API route is guarded (task 9.5)", () => {
   it("found the routes", () => {
     expect(files.length).toBeGreaterThan(60);
@@ -53,6 +64,15 @@ describe("every API route is guarded (task 9.5)", () => {
         expect(exported.length, "exports a handler").toBeGreaterThan(0);
         for (const m of exported) expect(m[2], `${m[1]}: publicPortalRoute`).toBe("publicPortalRoute");
         if (f.path.startsWith("portal/interactions/[id]/")) expect(f.src, `${f.path}: owned`).toMatch(/owned: true/);
+        return;
+      }
+      if (f.path.startsWith("person/")) {
+        // Complainant accounts (9 Dec 2026): every handler is limited per visitor; outside the sign-in pages
+        // every handler needs the signed-in person.
+        const hs = handlers(f.src);
+        expect(hs.length, "uses the route() helper").toBeGreaterThan(0);
+        for (const h of hs) expect(h.opts, `${h.method}: per-visitor limit`).toMatch(/rateLimit: personLimit\("\w+"\)/);
+        if (!PERSON_OPEN.has(f.path)) expect(f.src, `${f.path}: signed-in person`).toMatch(/requirePerson\(req\)/);
         return;
       }
       const hs = handlers(f.src);

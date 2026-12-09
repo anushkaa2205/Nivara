@@ -41,8 +41,8 @@ const LABELS = { when: "When", where: "Where", who: "Who", nature: "Kind", evide
 const TODAY = "2026-12-04";
 
 describe("steps", () => {
-  it("are the six stages, in order", () => {
-    expect(STEPS).toEqual(["begin", "tell", "organise", "clarify", "review", "registered"]);
+  it("are four steps and the confirmation, in order (Organise and Details are one step since 9 Dec 2026)", () => {
+    expect(STEPS).toEqual(["begin", "tell", "organise", "review", "registered"]);
   });
 });
 

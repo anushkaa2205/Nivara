@@ -1,6 +1,7 @@
 /**
  * The complaint registration journey's pure helpers (4 Dec 2026, NIVARA_FLOW_AND_UI_PLAN.md §6.3).
- * Six steps: Before you begin → Tell us what happened → Organise → Clarify → Review → Registered.
+ * Four steps and a confirmation (9 Dec 2026): Before you begin → What happened → Check the details (the
+ * organised account and the gaps to fill, one page; key `organise`) → Review and submit → Registered.
  * No React, no network: tested in `tests/unit/portal-journey.test.ts`.
  *
  * The organised draft holds only the person's own words (quotes) and a status per field. The form
@@ -17,13 +18,15 @@ import {
   type WhenChoice,
 } from "@/contracts/complaint";
 
-export const STEPS = ["begin", "tell", "organise", "clarify", "review", "registered"] as const;
+export const STEPS = ["begin", "tell", "organise", "review", "registered"] as const;
 export type StepKey = (typeof STEPS)[number];
+/** The numbered steps (Registered is the confirmation after them). */
+export const JOURNEY_STEPS = ["begin", "tell", "organise", "review"] as const;
 
 /** The longest account the portal takes (the relay splits it for the module). */
 export const MAX_ACCOUNT = 6000;
 
-/** Fields the person may be asked about on Clarify; evidence and context are offered on Organise and Review only. */
+/** Fields whose gaps "Check the details" opens for an answer straight away; evidence and context stay optional ("Add this"). */
 export const CLARIFY_FIELDS = ["when", "where", "who", "nature"] as const;
 export type ClarifyField = (typeof CLARIFY_FIELDS)[number];
 

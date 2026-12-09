@@ -5,12 +5,14 @@
  * Needs PORTAL_ENABLED=true and PORTAL_API_KEY (`npm run api:client -- --portal`, scopes include status:read
  * and questions:read; an older portal client: `npm run api:client -- --update-portal-scopes`); skipped
  * otherwise. All text is synthetic, respectful and non-graphic (CLAUDE.md rule 11).
+ * Since 9 Dec 2026 filing needs a complainant account: `complainantSignUp` creates one (SMTP must be off, so the
+ * sign-up code is written to web/.mail-output).
  */
 import { expect, test } from "@playwright/test";
 import mongoose from "mongoose";
 import en from "../../messages/en.json";
 import hi from "../../messages/hi.json";
-import { assignToDemoCounsellor, dropIntegrationKeys, freshIp, integrationSession, releaseDemoAssignments, staffLogin, withDb } from "./helpers";
+import { assignToDemoCounsellor, complainantSignUp, dropIntegrationKeys, freshIp, integrationSession, releaseDemoAssignments, staffLogin, withDb } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 test.afterAll(dropIntegrationKeys);
@@ -38,19 +40,21 @@ const COMPLAINT = (messageIds: string[]) => ({
 
 test.beforeAll(async ({ request }) => {
   test.skip(process.env.PORTAL_ENABLED !== "true", "Nivara portal switched off");
-  expect((await request.get("/api/portal/track?docket=bad")).status()).toBe(400); // portal routes are on
+  expect((await request.post("/api/portal/interactions", { data: {} })).status()).toBe(401); // portal routes are on, and need a signed-in person
 });
 
-test("signed out, a person registers a complaint: account, organised draft, details, review, reference number, tracking, staff view (4 Dec 2026)", async ({ page, baseURL }) => {
+test("a signed-in person registers a complaint: account, organised draft, details from the profile, review, reference number, My cases, staff view (9 Dec 2026)", async ({ page, baseURL }) => {
   test.setTimeout(240_000);
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": freshIp(), origin: baseURL ?? "http://localhost:3000" });
+  // Signed out, Register a complaint leads to sign-in first.
+  await page.goto("/start");
+  await expect(page).toHaveURL(/\/account\/sign-in\?next=%2Fstart|\/account\/sign-in\?next=\/start/);
+  await complainantSignUp(page);
   await page.goto("/");
-  await expect(page.getByTestId("call-emergency")).toBeVisible();
-  await expect(page.getByTestId("quick-exit")).toBeVisible();
   await page.getByTestId("start").click();
   await expect(page).toHaveURL(/\/start$/);
   // Before you begin: the core agreement is ticked by the person, optional choices start off.
-  await expect(page.getByTestId("how-it-works")).toBeVisible();
+  await expect(page.getByTestId("district-name")).toBeVisible(); // from the profile, with "Change"
   await expect(page.getByTestId("consent-shareWithCounsellor")).toHaveAttribute("data-checked", "false");
   await page.getByTestId("continue").click();
   await expect(page.getByTestId("consent-needed")).toBeVisible();
@@ -66,28 +70,20 @@ test("signed out, a person registers a complaint: account, organised draft, deta
   await expect(page.getByTestId("attach-not-sent")).toBeVisible(); // preview only, never uploaded
   await page.getByTestId("continue").click();
 
-  // Organise: an AI-assisted draft of the person's own words, or nothing organised; never a score.
+  // Check the details (Organise and Details on one page since 9 Dec 2026): an AI-assisted draft of the person's own
+  // words, or nothing organised; never a score.
   await expect(page.getByTestId("organise")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("ai-draft-note").or(page.getByTestId("not-organised"))).toBeVisible();
   // Every quoted line is the person's own words, word for word (rule 12).
-  const shown = (await page.getByTestId("organised-fields").textContent()) ?? "";
-  for (const m of shown.matchAll(/“([^”]+)”/g)) expect(ACCOUNT).toContain(m[1]);
-  await page.getByTestId("original-account").locator("summary").click();
+  for (const q of await page.getByTestId("organised-fields").getByTestId("quote").allTextContents()) expect(ACCOUNT).toContain(q.trim());
   await expect(page.getByTestId("original-account")).toContainText("bus stop in our village");
   await expect(page.locator("[data-band]")).toHaveCount(0);
   await expect(page.getByText(/SVI|Critical|indicator|score/i)).toHaveCount(0);
-  await page.getByTestId("continue").click();
-
-  // Details: required answers are checked; "I don't remember" is a real answer.
-  await expect(page.getByTestId("clarify")).toBeVisible();
-  await page.getByTestId("continue").click();
-  await expect(page.getByTestId("clarify")).toBeVisible(); // name and phone are still missing
-  if (await page.getByTestId("clarify-when").isVisible()) await page.getByTestId("when-UNKNOWN").check();
-  await page.getByTestId("full-name").fill("Test Complainant");
-  await page.getByTestId("phone").fill("12345");
-  await page.getByTestId("continue").click();
-  await expect(page.getByTestId("clarify")).toBeVisible(); // not a valid mobile number
-  await page.getByTestId("phone").fill("98765 43210");
+  // Contact details come from the profile (9 Dec 2026), never typed again.
+  await expect(page.getByTestId("full-name")).toHaveText("Test Complainant");
+  await expect(page.getByTestId("phone")).toHaveText("9876543210");
+  // "When" is the one required detail; "I don't remember" is a real answer.
+  if (await page.getByTestId("when-UNKNOWN").isVisible()) await page.getByTestId("when-UNKNOWN").check();
   await page.getByTestId("continue").click();
 
   // Review: the whole complaint in the person's words; nothing registered until they confirm.
@@ -118,11 +114,15 @@ test("signed out, a person registers a complaint: account, organised draft, deta
   });
 
   await page.getByTestId("track-this").click();
-  await expect(page).toHaveURL(new RegExp(`/track/${docket}$`));
-  const result = page.getByTestId("track-result");
-  await expect(result).toBeVisible({ timeout: 30_000 });
-  await expect(result).toHaveAttribute("data-status", "NEW");
-  await expect(result).not.toContainText(/SVI|band|critical/i);
+  await expect(page).toHaveURL(/\/account$/);
+  const row = page.locator("[data-testid=case-row]", { hasText: docket });
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await expect(row.locator("[data-status]")).toHaveAttribute("data-status", "NEW");
+  await expect(page.getByTestId("my-cases")).not.toContainText(/SVI|band|critical/i);
+  // The phone number is now fixed in the profile.
+  await page.goto("/account/profile");
+  await page.getByTestId("profile-edit").click(); // the details show as rows until "Change" opens the form
+  await expect(page.getByTestId("profile-phone")).toHaveAttribute("readonly", "");
 
   // Staff: the counsellor sees the complaint (sharing was allowed) and, as the assigned counsellor, the contact details.
   const caseId = await assignToDemoCounsellor(docket); // counsellors see only their own cases (A.6b)
@@ -141,6 +141,7 @@ test("relay shape: no sender, no questions, the person's own words only, nothing
   test.setTimeout(120_000);
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": freshIp(), origin: baseURL ?? "http://localhost:3000" });
   await page.goto("/");
+  await complainantSignUp(page);
   const start = await page.request.post("/api/portal/interactions", { data: START });
   expect(start.status()).toBe(201);
   const s = (await start.json()) as { interactionId: string; question: { text: string } | null };
@@ -181,6 +182,7 @@ test("a browser may only touch its own cases; cross-site posts are refused; a no
   const origin = baseURL ?? "http://localhost:3000";
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": freshIp(), origin });
   await page.goto("/");
+  await complainantSignUp(page);
   const start = await page.request.post("/api/portal/interactions", { data: START });
   const { interactionId } = (await start.json()) as { interactionId: string };
 
@@ -209,23 +211,26 @@ test("a browser may only touch its own cases; cross-site posts are refused; a no
   });
 });
 
-test("tracking: a wrong docket is a neutral 404; a case owned by another key is the same 404 (N.3, N.8)", async ({ page, request, baseURL }) => {
+test("My cases shows only the person's own complaints; the old tracking addresses lead there (9 Dec 2026)", async ({ page, request, baseURL }) => {
+  test.setTimeout(120_000);
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": freshIp(), origin: baseURL ?? "http://localhost:3000" });
-  await page.goto("/");
+  expect((await page.request.get("/api/person/cases")).status()).toBe(401);
+  // A case another system created never appears in a person's list.
+  const v = await integrationSession(request, {});
+  await complainantSignUp(page);
+  const mine = (await (await page.request.get("/api/person/cases")).json()) as { items: { docketNumber: string }[] };
+  expect(mine.items.some((c) => c.docketNumber === v.docketNumber)).toBe(false);
+  expect(JSON.stringify(mine)).not.toMatch(/svi|band|indicator/i);
+  await page.goto("/track/NHAA-2026-MH-999999");
+  await expect(page).toHaveURL(/\/account$/);
   expect((await page.request.get("/api/portal/track?docket=NHAA-2026-MH-999999")).status()).toBe(404);
-  expect((await page.request.get("/api/portal/track?docket=nonsense")).status()).toBe(400);
-  const v = await integrationSession(request);
-  const started = await request.post("/api/v1/integration/interactions", { headers: v.headers, data: { channel: "CHATBOT", language: "en", consent: CONSENT } });
-  const { docketNumber } = (await started.json()) as { docketNumber: string };
-  expect((await page.request.get(`/api/portal/track?docket=${docketNumber}`)).status()).toBe(404);
-  await page.goto(`/track/${docketNumber}`);
-  await expect(page.getByTestId("track-error")).toBeVisible({ timeout: 30_000 });
 });
 
 test("switching to Hindi changes the header, the portal and the login page (P-D7, AC-LANG-05)", async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   const origin = baseURL ?? "http://localhost:3000";
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": freshIp(), origin });
+  await complainantSignUp(page); // filing needs an account (9 Dec 2026); signing up sets English, so switch after
   await page.goto("/");
   const switcher = page.getByTestId("language-switcher").first();
   if (await switcher.isVisible()) await switcher.click();
@@ -270,6 +275,7 @@ test("a portal case in Pune reaches the police portal after approval (plan §8.4
   test.setTimeout(180_000);
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": freshIp(), origin: baseURL ?? "http://localhost:3000" });
   await page.goto("/");
+  await complainantSignUp(page);
   const start = await page.request.post("/api/portal/interactions", { data: START });
   const { interactionId } = (await start.json()) as { interactionId: string };
   // A statement the rules read as a threat to life: OV-4, High, with a police-intervention proposal.
@@ -291,7 +297,9 @@ test("a portal case in Pune reaches the police portal after approval (plan §8.4
   await expect(page.locator("body")).not.toContainText(/not live long/); // never the narrative (rule 8)
   expect((await page.request.get(`/api/v1/staff/cases/${caseId}`)).status()).toBe(403);
 
-  await page.context().clearCookies();
-  await page.goto(`/track/${docketNumber}`);
-  await expect(page.getByTestId("support-list")).toContainText(/police/i, { timeout: 30_000 });
+  // The arranged support is what the person's My cases list shows (9 Dec 2026; it lists registered complaints).
+  await withDb(async (db) => {
+    const c = await db.collection("cases").findOne({ docketNumber });
+    expect(await db.collection("recommendations").countDocuments({ caseId: c?._id, type: "POLICE_INTERVENTION", status: "APPROVED" })).toBe(1);
+  });
 });

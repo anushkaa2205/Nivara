@@ -24,20 +24,37 @@ export interface Mail {
 
 export const MAIL_OUTPUT_DIR = resolve(process.cwd(), ".mail-output");
 
-let transport: nodemailer.Transporter | null = null;
+/**
+ * Gmail on port 465 (TLS), or on 587 (STARTTLS) when 465 cannot be reached: some networks, campus Wi-Fi among them,
+ * block one of the two (9 Dec 2026). Short timeouts, so a blocked port fails in seconds instead of half a minute.
+ */
+const PORTS = [
+  { port: 465, secure: true },
+  { port: 587, secure: false, requireTLS: true },
+] as const;
+const transports = new Map<number, nodemailer.Transporter>();
+/** The port that worked last; tried first next time. */
+let preferred = 0;
 
-function smtp(): nodemailer.Transporter | null {
+function smtp(i: number): nodemailer.Transporter | null {
   const e = env();
   if (!e.SMTP_USER || !e.SMTP_PASS) return null;
-  transport ??= nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: e.SMTP_USER, pass: e.SMTP_PASS } });
-  return transport;
+  const p = PORTS[i]!;
+  let t = transports.get(i);
+  if (!t) {
+    t = nodemailer.createTransport({ host: "smtp.gmail.com", ...p, connectionTimeout: 8_000, greetingTimeout: 8_000, socketTimeout: 15_000, auth: { user: e.SMTP_USER, pass: e.SMTP_PASS } });
+    transports.set(i, t);
+  }
+  return t;
 }
+
+/** Network errors (the port is blocked or unreachable), as opposed to Gmail refusing the login or the message. */
+const NETWORK = new Set(["ESOCKET", "ETIMEDOUT", "ECONNECTION", "ECONNREFUSED", "ECONNRESET", "EDNS"]);
 
 /** Sends one e-mail. Never throws: a failed send is logged (without the address or the content). */
 export async function sendMail(mail: Mail): Promise<"sent" | "saved" | "skipped" | "failed"> {
   const e = env();
-  const t = smtp();
-  if (!t) {
+  if (!smtp(0)) {
     if (e.NODE_ENV === "production") {
       console.error("[mail] not sent: SMTP_USER and SMTP_PASS are not set");
       return "skipped";
@@ -52,11 +69,18 @@ export async function sendMail(mail: Mail): Promise<"sent" | "saved" | "skipped"
     console.info(`[mail] email skipped (no SMTP settings, development): "${mail.subject}"${mail.devNote ? ` ${mail.devNote}` : ""}`);
     return "saved";
   }
-  try {
-    await t.sendMail({ from: `"Nivara" <${e.SMTP_USER}>`, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
-    return "sent";
-  } catch (err) {
-    console.error("[mail] send failed:", (err as { code?: string })?.code ?? (err as Error)?.name ?? "unknown");
-    return "failed";
+  const order = preferred === 0 ? [0, 1] : [1, 0];
+  for (const i of order) {
+    try {
+      await smtp(i)!.sendMail({ from: `"Nivara" <${e.SMTP_USER}>`, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
+      preferred = i;
+      return "sent";
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? (err as Error)?.name ?? "unknown";
+      console.error(`[mail] send failed on port ${PORTS[i]!.port}: ${code}${code === "EAUTH" ? " (Gmail refused SMTP_USER / SMTP_PASS: use an App Password)" : ""}`);
+      if (!NETWORK.has(code)) return "failed"; // the other port would get the same answer
+    }
   }
+  console.error("[mail] Gmail could not be reached on port 465 or 587. This network may block e-mail; try another network (a phone hotspot).");
+  return "failed";
 }

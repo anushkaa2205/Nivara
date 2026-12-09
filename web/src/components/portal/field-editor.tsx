@@ -27,7 +27,7 @@ export function FieldEditor({ field, invalid }: { field: EditableField; invalid?
         <legend className="sr-only">{t("fields.when")}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {WHEN_CHOICES.map((c: WhenChoice) => (
-            <label key={c} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm ${f.when.choice === c ? "border-brand bg-brand-soft/40 font-medium text-ink" : "border-line bg-surface text-ink-2 hover:border-brand/50"}`}>
+            <label key={c} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${f.when.choice === c ? "border-brand bg-brand-soft font-medium text-ink" : "border-line bg-surface text-ink-2 hover:border-ink-3"}`}>
               <input
                 type="radio"
                 name={`${id}-when`}
@@ -84,7 +84,7 @@ export function FieldEditor({ field, invalid }: { field: EditableField; invalid?
           {NATURE_CATEGORIES.map((c) => {
             const on = f.nature.categories.includes(c);
             return (
-              <label key={c} className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm ${on ? "border-brand bg-brand-soft font-medium text-brand" : "border-line bg-surface text-ink-2 hover:border-brand/50"}`}>
+              <label key={c} className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm ${on ? "border-brand bg-brand-soft font-medium text-brand-deep" : "border-line bg-surface text-ink-2 hover:border-ink-3"}`}>
                 <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={on} onChange={() => p.setForm((x) => toggleNature(x, c, p.draft))} data-testid={`nature-${c}`} />
                 {t(`nature.${c}`)}
               </label>

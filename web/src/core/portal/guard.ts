@@ -15,8 +15,6 @@ export const PORTAL_LIMITS = {
   message: { limit: 30, windowMs: 60_000 },
   /** Live microphone windows per visitor: 5 s windows for a 3-minute call, with headroom */
   audio: { limit: 60, windowMs: 60_000 },
-  /** Tracking lookups per visitor */
-  track: { limit: 20, windowMs: 60_000 },
   /** Everything else (end) */
   other: { limit: 60, windowMs: 60_000 },
   /** Portal cases per day across all visitors */

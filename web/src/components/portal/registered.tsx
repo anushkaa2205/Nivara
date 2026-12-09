@@ -3,19 +3,26 @@
 /**
  * Step 6, Registered (plan §6.3; complaint registration since 4 Dec 2026): shown only after the module
  * stored the complaint and returned the docket number. The reference number is the largest thing on the
- * page, with Copy and Track, then the date it was registered, what happens next, follow-up if the person
+ * page, with Copy and "See it in My cases" (9 Dec 2026: tracking lives in the person's account), then the date it was registered, what happens next, follow-up if the person
  * asked for it, and the numbers to call. No promise of contact or of a response time: the system
  * guarantees neither. The optional wellbeing assessment is not offered yet (deferred, 4 Dec 2026).
+ * Layout (round K, 9 Dec 2026): a green tick and the heading, the reference number on a ticket with "See it in My
+ * cases" and Copy, then "What happens next" as the same status line My cases uses (Registered is Now), and the
+ * numbers to call.
  */
 import Link from "next/link";
-import { Check, Copy, Home, PhoneCall, Search, Siren } from "lucide-react";
+import { ArrowRight, Check, Copy, Home, Phone } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
+import { StageLine } from "@/components/theme/stage-line";
+import { CASE_STATUSES } from "@/models/enums";
 
 export function Registered({ docketNumber, submittedAt, followUp, onHome }: { docketNumber: string; submittedAt: Date | null; followUp: boolean; onHome: () => void }) {
   const format = useFormatter();
   const t = useTranslations("portal.registered");
   const h = useTranslations("public.header");
+  const status = useTranslations("track.status");
+  const c = useTranslations("person.case");
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
@@ -27,61 +34,71 @@ export function Registered({ docketNumber, submittedAt, followUp, onHome }: { do
     }
   }
   return (
-    <div className="flex flex-col gap-8" data-testid="registered">
-      <header className="flex flex-col items-start gap-4">
-        <span className="grid size-12 place-items-center rounded-full bg-sage-soft text-brand ring-1 ring-sage" aria-hidden>
-          <Check className="size-6" />
+    <div className="flex flex-col gap-6" data-testid="registered">
+      <header className="flex flex-col gap-2" aria-labelledby="registered-title">
+        <span className="grid size-12 place-items-center rounded-full bg-ok-soft text-ok" aria-hidden>
+          <Check className="size-6" strokeWidth={2.5} />
         </span>
-        <h1 className="display text-[2.25rem] leading-[1.08] text-ink md:text-[2.75rem]">{t("title")}</h1>
-        <p className="max-w-xl text-[0.9375rem] leading-relaxed text-ink-2">{t("lead")}</p>
+        <h1 id="registered-title" className="display mt-3 text-[1.875rem] leading-tight text-ink lg:text-[2.375rem]">
+          {t("title")}
+        </h1>
+        <p className="max-w-2xl text-body-sm leading-relaxed text-ink-2 md:text-lead">{t("lead")}</p>
       </header>
 
-      <section className="rounded-2xl border border-line bg-surface p-6 md:p-8" aria-labelledby="docket-label">
-        <p id="docket-label" className="text-sm font-medium text-ink-3">
-          {t("docketLabel")}
-        </p>
-        <p className="num mt-2 select-all text-2xl font-medium tracking-wider text-ink sm:text-4xl" data-testid="docket">
-          {docketNumber}
-        </p>
-        {submittedAt && (
-          <p className="mt-3 text-sm text-ink-2" data-testid="registered-on">
-            {t("registeredOn", { date: format.dateTime(submittedAt, { dateStyle: "long", timeStyle: "short" }) })}
+      <section className="overflow-hidden rounded-xl border border-line" aria-labelledby="docket-label">
+        <div className="bg-brand-soft/70 px-5 py-5 md:px-6">
+          <p id="docket-label" className="text-sm text-ink-2">
+            {t("docketLabel")}
+          </p>
+          <p className="num mt-1 select-all break-all text-[1.5rem] font-medium tracking-wide text-ink md:text-[1.875rem]" data-testid="docket">
+            {docketNumber}
+          </p>
+          {submittedAt && (
+            <p className="mt-2 text-body-sm text-ink-2" data-testid="registered-on">
+              {t("registeredOn", { date: format.dateTime(submittedAt, { dateStyle: "long", timeStyle: "short" }) })}
+            </p>
+          )}
+          <p className="mt-0.5 text-body-sm text-ink-2">{t("keep")}</p>
+        </div>
+        <div className="flex flex-col gap-2.5 px-5 py-4 sm:flex-row md:px-6">
+          <Link href="/account" className="btn btn-primary btn-lg" data-testid="track-this">
+            {t("track")} <ArrowRight className="size-5" aria-hidden />
+          </Link>
+          <button type="button" onClick={copy} className="btn btn-secondary btn-lg" data-testid="copy-docket">
+            {copied ? <Check className="size-5" aria-hidden /> : <Copy className="size-5" aria-hidden />} {copied ? t("copied") : t("copy")}
+          </button>
+        </div>
+      </section>
+
+      <section className="border-t border-line pt-5" aria-labelledby="next-title" data-testid="registered-next">
+        <h2 id="next-title" className="font-semibold text-ink">
+          {t("nextTitle")}
+        </h2>
+        <div className="mt-4">
+          <StageLine labels={CASE_STATUSES.map((s) => status(s))} current={0} label={t("nextTitle")} nowLabel={c("stepNow")} vertical testId="registered-stages" />
+        </div>
+        <p className="mt-4 text-body-sm leading-relaxed text-ink-2">{t("next3")}</p>
+        {followUp && (
+          <p className="mt-2 flex gap-2 text-body-sm leading-relaxed text-ink-2" data-testid="registered-follow-up">
+            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
+            {t("followUp")}
           </p>
         )}
-        <p className="mt-1 text-sm text-ink-2">{t("keep")}</p>
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <button type="button" onClick={copy} className="btn btn-secondary" data-testid="copy-docket">
-            {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? t("copied") : t("copy")}
-          </button>
-          <Link href={`/track/${docketNumber}`} className="btn btn-primary" data-testid="track-this">
-            <Search className="size-4" aria-hidden /> {t("track")}
-          </Link>
-        </div>
       </section>
 
-      <section className="rounded-2xl bg-sand-soft/80 p-6" data-testid="registered-next">
-        <h2 className="font-semibold text-ink">{t("nextTitle")}</h2>
-        <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-ink-2">
-          <li>{t("next1")}</li>
-          <li>{t("next2")}</li>
-          <li>{t("next3")}</li>
-          {followUp && <li data-testid="registered-follow-up">{t("followUp")}</li>}
-        </ul>
-      </section>
-
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3 border-t border-line pt-5">
         <h2 className="font-semibold text-ink">{t("helpTitle")}</h2>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-wrap gap-3">
           <a href="tel:14566" className="btn btn-secondary">
-            <PhoneCall className="size-4" aria-hidden /> {h("helpline")}
+            <Phone className="size-4" aria-hidden /> {h("helpline")}
           </a>
           <a href="tel:112" className="btn btn-danger">
-            <Siren className="size-4" aria-hidden /> {h("emergency")}
+            <Phone className="size-4" aria-hidden /> {h("emergency")}
           </a>
         </div>
       </section>
 
-      <Link href="/" onClick={onHome} className="btn btn-quiet self-start" data-testid="back-home">
+      <Link href="/" onClick={onHome} className="btn btn-quiet self-start px-0" data-testid="back-home">
         <Home className="size-4" aria-hidden /> {t("home")}
       </Link>
     </div>

@@ -6,9 +6,13 @@
  * the person first needs it (Speak, or Continue on "Tell us what happened"), not on Before you begin.
  * Public: the browser is given a signed cookie naming its own cases, and only `{ interactionId, question }`
  * comes back (plan §7).
+ * The optional consent choices are remembered on the person's account and pre-fill their next complaint.
+ * Since 9 Dec 2026 only a signed-in person may start one, and the case is filed under their account.
  */
 import { PORTAL_CHANNEL, PortalStart, type PortalStarted } from "@/contracts/portal";
 import { callModule } from "@/core/portal/client";
+import { requirePerson } from "@/core/person/http";
+import { linkCaseToPerson, rememberConsent } from "@/core/person/service";
 import { checkDailyCap, lineIsBusy, LIVE_REF, publicPortalRoute, rememberOwned, TEXT_REF } from "@/core/portal/public";
 import { originOf } from "@/core/portal/route";
 import { access } from "@/core/policies/rbac";
@@ -17,6 +21,7 @@ import { currentStaff } from "@/lib/staff-session";
 import { Interaction } from "@/models";
 
 export const POST = publicPortalRoute({ body: PortalStart, limit: "start" }, async ({ req, body }) => {
+  const person = await requirePerson(req);
   const now = Date.now();
   if (!(await checkDailyCap(now))) throw new ApiError("RATE_LIMITED", "The portal is resting for today; please try again tomorrow");
 
@@ -43,6 +48,8 @@ export const POST = publicPortalRoute({ body: PortalStart, limit: "start" }, asy
   });
   if (started.status !== 201 || !started.body?.interactionId) throw new ApiError("ANALYSIS_DEGRADED", "The module could not start a case");
   const id = started.body.interactionId;
+  await linkCaseToPerson(id, person.subjectId);
+  await rememberConsent(person.accountId, body.consent); // pre-fills the person's next complaint (9 Dec 2026)
   const out: PortalStarted = { interactionId: id, question: null };
   return rememberOwned(req, Response.json(out, { status: 201 }), id);
 });

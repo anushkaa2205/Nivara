@@ -7,10 +7,13 @@
  * exists but cannot open it. Each field says where its value came from (their account, corrected by
  * them, added by them), so staff never mistake the AI-organised draft for something verified.
  * Contact details stay behind "Show contact details" (`GET …/identity`, audited, supervisors or the
- * assigned counsellor with sharing consent).
+ * assigned counsellor with sharing consent). Complainant accounts (9 Dec 2026): beside the details, when it is safe
+ * to call and whether a message may be left, the person's other complaints, and, for supervisors, "Change phone
+ * number" (the person cannot change it once a complaint is filed).
  */
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { normalisePhone } from "@/contracts/complaint";
 import type { ComplaintField, StoredComplaint } from "@/contracts/complaint";
 
 type Load = { state: "loading" } | { state: "none" } | { state: "noAccess" } | { state: "ok"; complaint: StoredComplaint };
@@ -18,7 +21,7 @@ type Load = { state: "loading" } | { state: "none" } | { state: "noAccess" } | {
 export function ComplaintPanel({ caseId, isPortal }: { caseId: string; isPortal: boolean }) {
   const t = useTranslations("staff.complaint");
   const [load, setLoad] = useState<Load>({ state: "loading" });
-  const [contact, setContact] = useState<{ fullName: string | null; phone: string | null; email: string | null } | "denied" | null>(null);
+  const [contact, setContact] = useState<Contact | "denied" | null>(null);
 
   useEffect(() => {
     if (!isPortal) return;
@@ -40,7 +43,7 @@ export function ComplaintPanel({ caseId, isPortal }: { caseId: string; isPortal:
 
   async function showContact() {
     const r = await fetch(`/api/v1/staff/cases/${caseId}/identity`, { cache: "no-store" }).catch(() => null);
-    setContact(r?.ok ? ((await r.json()) as { fullName: string | null; phone: string | null; email: string | null }) : "denied");
+    setContact(r?.ok ? ((await r.json()) as Contact) : "denied");
   }
 
   return (
@@ -63,16 +66,110 @@ export function ComplaintPanel({ caseId, isPortal }: { caseId: string; isPortal:
         ) : contact === "denied" ? (
           <p className="text-sm text-ink-3">{t("contactNoAccess")}</p>
         ) : (
-          <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[6rem_1fr]" data-testid="contact-details">
-            <dt className="text-ink-3">{t("name")}</dt>
-            <dd className="text-ink">{contact.fullName ?? "—"}</dd>
-            <dt className="text-ink-3">{t("phone")}</dt>
-            <dd className="num text-ink">{contact.phone ?? "—"}</dd>
-            <dt className="text-ink-3">{t("email")}</dt>
-            <dd className="text-ink">{contact.email ?? "—"}</dd>
-          </dl>
+          <ContactDetails caseId={caseId} contact={contact} onChanged={(phone) => setContact({ ...contact, phone })} />
         )}
       </div>
+    </div>
+  );
+}
+
+interface Contact {
+  fullName: string | null;
+  phone: string | null;
+  email: string | null;
+  hasAccount?: boolean;
+  safeToCall?: boolean | null;
+  callTime?: string;
+  leaveMessage?: boolean | null;
+  otherCases?: { docketNumber: string; status: string }[];
+  canChangePhone?: boolean;
+}
+
+/** The person's contact details, safe-contact preferences and other complaints (9 Dec 2026). */
+function ContactDetails({ caseId, contact, onChanged }: { caseId: string; contact: Contact; onChanged: (phone: string) => void }) {
+  const t = useTranslations("staff.complaint");
+  const ts = useTranslations("track.status");
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const yesNo = (v: boolean | null | undefined) => (v === true ? t("yes") : v === false ? t("no") : t("notSaid"));
+
+  async function changePhone(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const phone = String(f.get("phone") ?? "").trim();
+    const reason = String(f.get("reason") ?? "").trim();
+    if (!normalisePhone(phone)) return setError(t("phoneInvalid"));
+    if (reason.length < 3) return setError(t("reasonNeeded"));
+    setBusy(true);
+    setError(null);
+    const r = await fetch(`/api/v1/staff/cases/${caseId}/phone`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone, reason }) }).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) return setError(t("phoneChangeFailed"));
+    onChanged(normalisePhone(phone) ?? phone);
+    setEditing(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[9rem_1fr]" data-testid="contact-details">
+        <dt className="text-ink-3">{t("name")}</dt>
+        <dd className="text-ink">{contact.fullName ?? "—"}</dd>
+        <dt className="text-ink-3">{t("phone")}</dt>
+        <dd className="num text-ink">{contact.phone ?? "—"}</dd>
+        <dt className="text-ink-3">{t("email")}</dt>
+        <dd className="text-ink">{contact.email ?? "—"}</dd>
+        {contact.hasAccount && (
+          <>
+            <dt className="text-ink-3">{t("safeToCall")}</dt>
+            <dd className={contact.safeToCall === false ? "font-medium text-danger" : "text-ink"} data-testid="safe-to-call">
+              {yesNo(contact.safeToCall)}
+            </dd>
+            <dt className="text-ink-3">{t("callTime")}</dt>
+            <dd className="text-ink">{t(`callTimes.${contact.callTime ?? "ANY"}`)}</dd>
+            <dt className="text-ink-3">{t("leaveMessage")}</dt>
+            <dd className="text-ink">{yesNo(contact.leaveMessage)}</dd>
+          </>
+        )}
+      </dl>
+      {!!contact.otherCases?.length && (
+        <div className="text-sm" data-testid="other-cases">
+          <p className="font-medium text-ink">{t("otherCases", { count: contact.otherCases.length })}</p>
+          <ul className="mt-1 flex flex-col gap-0.5">
+            {contact.otherCases.map((c) => (
+              <li key={c.docketNumber} className="num text-ink-2">
+                {c.docketNumber} · {ts(c.status as "NEW")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {contact.canChangePhone &&
+        (editing ? (
+          <form onSubmit={changePhone} className="flex flex-col gap-2 rounded-lg border border-line p-3" data-testid="change-phone-form">
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="label">{t("newPhone")}</span>
+              <input name="phone" type="tel" inputMode="tel" maxLength={20} required className="field" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="label">{t("phoneReason")}</span>
+              <input name="reason" maxLength={300} required className="field" placeholder={t("phoneReasonHint")} />
+            </label>
+            {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+            <div className="flex gap-2">
+              <button type="submit" disabled={busy} className="btn btn-primary btn-sm">
+                {t("savePhone")}
+              </button>
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEditing(false)}>
+                {t("cancel")}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button type="button" className="btn btn-quiet btn-sm w-fit" onClick={() => setEditing(true)} data-testid="change-phone">
+            {t("changePhone")}
+          </button>
+        ))}
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { Check, ChevronDown, Languages } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { useWorldClass } from "@/components/theme/world";
 import type { VictimLang } from "@/contracts/interaction";
 import { localeCookie, SITE_LOCALES } from "@/i18n/locale";
 
@@ -27,10 +28,13 @@ export function LanguageSwitcher({
   tone = "dark",
   align = "end",
   className = "",
+  compact = false,
 }: {
   tone?: "dark" | "light";
   align?: "start" | "end";
   className?: string;
+  /** On phones show the language code instead of its name (the help strip, 9 Dec 2026). */
+  compact?: boolean;
 }) {
   const locale = useLocale() as VictimLang;
   const t = useTranslations("public.nav");
@@ -38,6 +42,7 @@ export function LanguageSwitcher({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const onDark = tone === "light";
+  const world = useWorldClass(); // the popup opens in a portal: carry the page's look with it
 
   const items = Object.fromEntries(SITE_LOCALES.map((l) => [l, names(l)])) as Record<VictimLang, string>;
 
@@ -68,13 +73,18 @@ export function LanguageSwitcher({
           data-testid="language-switcher"
         >
           <Languages className={`size-4 shrink-0 ${onDark ? "text-white/70" : "text-ink-3"}`} aria-hidden />
-          <Select.Value className="whitespace-nowrap" />
-          <Select.Icon className={`flex transition-transform duration-150 data-[popup-open]:rotate-180 ${onDark ? "text-white/60" : "text-ink-3"}`}>
+          <Select.Value className={`whitespace-nowrap ${compact ? "hidden sm:inline" : ""}`} />
+          {compact && (
+            <span className="text-[0.8125rem] font-semibold uppercase tracking-wider sm:hidden" aria-hidden>
+              {locale}
+            </span>
+          )}
+          <Select.Icon className={`${compact ? "hidden sm:flex" : "flex"} transition-transform duration-150 data-[popup-open]:rotate-180 ${onDark ? "text-white/60" : "text-ink-3"}`}>
             <ChevronDown className="size-3.5" aria-hidden />
           </Select.Icon>
         </Select.Trigger>
         <Select.Portal>
-          <Select.Positioner side="bottom" align={align} sideOffset={8} alignItemWithTrigger={false} className="z-[60] outline-none">
+          <Select.Positioner side="bottom" align={align} sideOffset={8} alignItemWithTrigger={false} className={`z-[60] outline-none ${world}`}>
             <Select.Popup
               className={`min-w-[max(var(--anchor-width),11.5rem)] origin-[var(--transform-origin)] rounded-xl border p-1.5 outline-none transition-[opacity,transform] duration-150 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 ${popup}`}
               data-testid="language-menu"
@@ -87,7 +97,7 @@ export function LanguageSwitcher({
                   <Select.Item
                     key={l}
                     value={l}
-                    className={`grid cursor-pointer grid-cols-[1rem_1fr_auto] items-center gap-2.5 rounded-lg px-2.5 py-2 text-[0.9375rem] outline-none select-none transition-colors data-[selected]:font-medium ${item}`}
+                    className={`grid cursor-pointer grid-cols-[1rem_1fr_auto] items-center gap-2.5 rounded-lg px-2.5 py-2 text-body-sm outline-none select-none transition-colors data-[selected]:font-medium ${item}`}
                     data-testid={`language-option-${l}`}
                   >
                     <Select.ItemIndicator className="col-start-1 flex">

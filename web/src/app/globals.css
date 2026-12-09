@@ -20,6 +20,9 @@
   --font-display: var(--font-fraunces), var(--font-noto-deva), var(--font-noto-taml), var(--font-noto-beng), var(--font-plex), Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --font-heading: var(--font-sans);
+  /* Two text sizes the public and complainant pages use everywhere (9 Dec 2026): body-sm 15px, lead 17px. */
+  --text-body-sm: 0.9375rem;
+  --text-lead: 1.0625rem;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -562,5 +565,18 @@
       opacity: 1;
       transform: translateY(-2px);
     }
+  }
+}
+
+/* Tamil and Bengali set larger than Latin at the same size (and have no Fraunces letters): keep page headings a step
+   smaller so they stay calm and fit on a phone (9 Dec 2026). */
+@layer utilities {
+  html:is(:lang(ta), :lang(bn)) h1 {
+    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem);
+    line-height: 1.3;
+  }
+  html:is(:lang(ta), :lang(bn)) h2 {
+    font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem);
+    line-height: 1.35;
   }
 }
