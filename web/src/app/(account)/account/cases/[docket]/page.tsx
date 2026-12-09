@@ -5,11 +5,13 @@
  * indicator, staff name or support reasoning (rule 1): the steps are the complainant view of the case timeline.
  * Polished 9 Dec 2026 (Nivara look): the title and status on one row, the reference number and dates on one line, and
  * the five stages in a soft panel under them; below, what has happened beside what it is about, the support arranged
- * and how to call about it. Each fact appears once.
+ * and how to call about it. Each fact appears once. C.6 (9 Dec 2026): the documents the person added, each one a
+ * download of their own file (`GET /api/person/cases/{docket}/documents/{id}`).
  */
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Check, Phone } from "lucide-react";
+import { ArrowLeft, Check, Download, FileText, ImageIcon, Phone } from "lucide-react";
+import { formatSize } from "@/components/portal/attachments";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { StageLine } from "@/components/theme/stage-line";
 import { ActivityTimeline, type ActivityItem } from "@/components/ui/activity-timeline";
@@ -152,6 +154,44 @@ export default async function Page({ params }: Params) {
               </div>
             </dl>
           </section>
+
+          {c.documents.length > 0 && (
+            <section aria-labelledby="documents-title" className="rounded-xl border border-line bg-surface" data-testid="my-case-documents">
+              <h2 id="documents-title" className="px-5 pt-5 font-semibold text-ink">
+                {t("documents.title")}
+              </h2>
+              <p className="px-5 pt-1 text-body-sm leading-relaxed text-ink-2">{t("documents.lead")}</p>
+              <ul className="mt-3 divide-y divide-line border-t border-line">
+                {c.documents.map((d) => {
+                  const Icon = d.mime === "application/pdf" ? FileText : ImageIcon;
+                  return (
+                    <li key={d.id}>
+                      <a
+                        href={`/api/person/cases/${encodeURIComponent(c.docketNumber)}/documents/${d.id}`}
+                        download={d.name}
+                        className="group flex min-h-14 items-center gap-3 px-5 py-3 no-underline hover:bg-surface-2"
+                        aria-label={t("documents.download", { name: d.name })}
+                        data-testid="my-case-document"
+                      >
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-2" aria-hidden>
+                          <Icon className="size-4" />
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="truncate text-sm font-medium text-ink" title={d.name}>
+                            {d.name}
+                          </span>
+                          <span className="text-xs text-ink-3">
+                            {d.format} · {formatSize(d.bytes)} · {when(d.addedAt)}
+                          </span>
+                        </span>
+                        <Download className="size-4 shrink-0 text-ink-3 group-hover:text-brand" aria-hidden />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           <section className="rounded-xl border border-line bg-surface p-5 text-body-sm">
             <p className="font-semibold text-ink">{t("helpTitle")}</p>

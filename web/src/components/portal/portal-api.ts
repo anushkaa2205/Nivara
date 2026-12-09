@@ -22,7 +22,7 @@ export function postJson<T>(url: string, body?: unknown) {
 }
 
 /** Error codes the portal has scripted wording for (`portal.errors.*`). */
-export const KNOWN_ERRORS = ["LINE_BUSY", "RATE_LIMITED", "CONSENT_REQUIRED", "INTERACTION_ENDED", "NOT_FOUND", "ANALYSIS_DEGRADED"] as const;
+export const KNOWN_ERRORS = ["LINE_BUSY", "RATE_LIMITED", "CONSENT_REQUIRED", "INTERACTION_ENDED", "NOT_FOUND", "FILE_REJECTED", "ANALYSIS_DEGRADED"] as const;
 
 export function errorKey(code: string | null): (typeof KNOWN_ERRORS)[number] {
   return (KNOWN_ERRORS as readonly string[]).includes(code ?? "") ? (code as (typeof KNOWN_ERRORS)[number]) : "ANALYSIS_DEGRADED";

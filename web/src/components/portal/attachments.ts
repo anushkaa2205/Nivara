@@ -1,9 +1,8 @@
 /**
- * Attach in the conversation composer (2 Dec 2026). PREVIEW ONLY: Nivara has no upload route, no
- * file storage and no file scanning yet, so picked files stay in this browser tab and are never sent.
- * The composer says so plainly; nothing pretends a file was uploaded. Agreed limits for the working
- * version (plan B): photos (JPG, PNG, WebP) and PDF, at most 3 files of 2 MB each. Pure: tested in
- * `tests/unit/portal-attachments.test.ts`.
+ * Attach on "What happened" (2 Dec 2026). Since 9 Dec 2026 (task C.6) the picked files are sent with the complaint on
+ * Submit and stored encrypted on the case, where the person and permitted staff can see them; the server checks each
+ * one again by its content (`core/attachments/check.ts`). Limits: photos (JPG, PNG, WebP) and PDF, at most 3 files of
+ * 2 MB each. Pure: tested in `tests/unit/portal-attachments.test.ts`.
  */
 
 export const MAX_FILES = 3;
@@ -29,6 +28,10 @@ export interface PickedFile {
   format: string;
   /** Object URL for an image preview (revoked when the file is removed) */
   url: string | null;
+  /** The file itself, sent on Submit (C.6) */
+  file: File;
+  /** The server refused it on Submit (C.6): shown on the file so the person knows which one to remove */
+  refused?: boolean;
 }
 
 export type Rejection = { name: string; reason: "type" | "size" | "count" };

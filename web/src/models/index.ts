@@ -5,6 +5,7 @@ import { Assessment } from "./assessment";
 import { AuditLog } from "./audit-log";
 import { Case } from "./case";
 import { CaseAssignment } from "./case-assignment";
+import { CaseAttachment } from "./case-attachment";
 import { CaseNote } from "./case-note";
 import { DailyStat } from "./daily-stat";
 import { District } from "./district";
@@ -40,6 +41,7 @@ export {
   AuditLog,
   Case,
   CaseAssignment,
+  CaseAttachment,
   CaseNote,
   DailyStat,
   District,
@@ -83,6 +85,7 @@ export const ASSESS_MODELS = [
   ShiftException,
   ShiftPattern,
   CaseNote,
+  CaseAttachment,
   Recommendation,
   Referral,
   Alert,

@@ -9,9 +9,12 @@
  * Contact details stay behind "Show contact details" (`GET …/identity`, audited, supervisors or the
  * assigned counsellor with sharing consent). Complainant accounts (9 Dec 2026): beside the details, when it is safe
  * to call and whether a message may be left, the person's other complaints, and, for supervisors, "Change phone
- * number" (the person cannot change it once a complaint is filed).
+ * number" (the person cannot change it once a complaint is filed). C.6 (9 Dec 2026): the documents the person added,
+ * under the complaint, each a download (`GET …/attachments/{id}`, same rule as the complaint, audited).
  */
+import { Download, FileText, ImageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { formatSize } from "@/components/portal/attachments";
 import { useEffect, useState, type FormEvent } from "react";
 import { normalisePhone } from "@/contracts/complaint";
 import type { ComplaintField, StoredComplaint } from "@/contracts/complaint";
@@ -56,6 +59,7 @@ export function ComplaintPanel({ caseId, isPortal }: { caseId: string; isPortal:
       {load.state === "none" && <p className="text-sm text-ink-3">{t("none")}</p>}
       {load.state === "noAccess" && <p className="text-sm text-ink-3" data-testid="complaint-no-access">{t("noAccess")}</p>}
       {load.state === "ok" && <ComplaintBody c={load.complaint} />}
+      {load.state === "ok" && <Documents caseId={caseId} />}
 
       <div className="flex flex-col gap-2 border-t border-line pt-3">
         <h3 className="text-sm font-semibold text-ink">{t("contact")}</h3>
@@ -170,6 +174,69 @@ function ContactDetails({ caseId, contact, onChanged }: { caseId: string; contac
             {t("changePhone")}
           </button>
         ))}
+    </div>
+  );
+}
+
+interface Doc {
+  id: string;
+  name: string;
+  mime: string;
+  format: string;
+  bytes: number;
+  addedAt: string;
+}
+
+/** The person's documents (C.6). Loaded only after the complaint itself loaded, so the same permission applies. */
+function Documents({ caseId }: { caseId: string }) {
+  const t = useTranslations("staff.complaint.documents");
+  const [docs, setDocs] = useState<Doc[] | "failed" | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetch(`/api/v1/staff/cases/${caseId}/attachments`, { cache: "no-store" })
+      .then(async (r) => live && setDocs(r.ok ? ((await r.json()) as { items: Doc[] }).items : "failed"))
+      .catch(() => live && setDocs("failed"));
+    return () => {
+      live = false;
+    };
+  }, [caseId]);
+  if (docs === null) return null;
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-3" data-testid="complaint-documents">
+      <h3 className="text-sm font-semibold text-ink">
+        {t("title")}
+        {Array.isArray(docs) && docs.length > 0 && <span className="ml-1.5 font-normal text-ink-3">({docs.length})</span>}
+      </h3>
+      {docs === "failed" ? (
+        <p className="text-sm text-ink-3">{t("failed")}</p>
+      ) : docs.length === 0 ? (
+        <p className="text-sm text-ink-3">{t("none")}</p>
+      ) : (
+        <>
+          <p className="text-xs text-ink-3">{t("lead")}</p>
+          <ul className="flex flex-col gap-1.5">
+            {docs.map((d) => {
+              const Icon = d.mime === "application/pdf" ? FileText : ImageIcon;
+              return (
+                <li key={d.id} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2" data-testid="complaint-document">
+                  <Icon className="size-4 shrink-0 text-ink-3" aria-hidden />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm text-ink" title={d.name}>
+                      {d.name}
+                    </span>
+                    <span className="text-xs text-ink-3">
+                      {d.format} · {formatSize(d.bytes)} · {new Date(d.addedAt).toLocaleString()}
+                    </span>
+                  </span>
+                  <a href={`/api/v1/staff/cases/${caseId}/attachments/${d.id}`} download={d.name} className="btn btn-secondary btn-sm shrink-0" aria-label={`${t("download")}: ${d.name}`}>
+                    <Download className="size-3.5" aria-hidden /> {t("download")}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

@@ -1,11 +1,11 @@
 /**
- * Attach in the composer (2 Dec 2026): preview only, never uploaded. The checks a picked file must
+ * Attach on "What happened" (2 Dec 2026; sent with the complaint since 9 Dec 2026, C.6). The checks a picked file must
  * pass before it is even previewed (the agreed plan B limits).
  */
 import { describe, expect, it } from "vitest";
 import { ACCEPT, checkFiles, classify, formatSize, MAX_FILE_BYTES, MAX_FILES } from "@/components/portal/attachments";
 
-describe("portal attachments (preview only)", () => {
+describe("portal attachments (checked in the browser before sending)", () => {
   it("allows photos and PDF only, and the extension must agree with the type", () => {
     expect(classify("injury.JPG", "image/jpeg")).toEqual({ kind: "image", format: "JPG" });
     expect(classify("photo.jpeg", "image/jpeg")).toEqual({ kind: "image", format: "JPG" });

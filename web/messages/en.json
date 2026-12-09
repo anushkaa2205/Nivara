@@ -311,7 +311,7 @@
       "aiQ": "How AI helps",
       "aiA": "When you continue, an AI tool picks out the parts of your own account that answer each detail of a complaint, such as when and where. It copies your words; it never adds or changes anything, and it does not decide whether your account is true. You see the result as a draft and correct it.",
       "filesQ": "Photos and documents",
-      "filesA": "You can pick photos and documents to see them beside your account, but they cannot be sent through Nivara yet: they stay on your device and are not part of your complaint. Keep them safe; staff may ask for them.",
+      "filesA": "You can add up to 3 photos or PDF files. They are sent with your complaint when you submit and kept encrypted with it. Only helpline staff allowed to read your complaint can open them. They are not analysed.",
       "afterQ": "What happens after you submit",
       "afterA": "Your complaint is registered, gets a reference number and appears in My cases. Helpline staff review new complaints and decide on support. In My cases you can see where your complaint stands.",
       "speechQ": "When you speak",
@@ -322,9 +322,9 @@
       "button": "Attach photos or documents",
       "buttonWithCount": "Attach photos or documents ({n} picked)",
       "listLabel": "Picked files",
-      "notSent": "Not submitted",
       "remove": "Remove {name}",
-      "notice": "Preview only. Photos and documents cannot be sent through Nivara yet, so these files stay on your device and are not part of your complaint. You can describe them in your account.",
+      "refused": "Not accepted: remove this file",
+      "notice": "These files are sent with your complaint when you submit and kept with it. Helpline staff handling your complaint can open them. Photos (JPG, PNG, WebP) and PDF, up to 3 files of 2 MB each.",
       "dismiss": "Dismiss",
       "reject": {
         "type": "{name}: only photos (JPG, PNG, WebP) and PDF files can be picked.",
@@ -389,7 +389,7 @@
       "ownWords": "In your own words, exactly as you wrote it",
       "notGiven": "Not given",
       "draftNote": "Details taken from your account were organised with AI help, using only your own words. You checked them before submitting.",
-      "noFiles": "No files picked. Files cannot be sent through Nivara yet.",
+      "noFiles": "No files added. You can add photos or PDF files on “What happened”.",
       "mine": "This is my own account, and I want to register it as a complaint.",
       "mineHint": "You can still change anything above before you submit.",
       "mineNeeded": "Please tick the box to confirm before submitting.",
@@ -421,6 +421,7 @@
       "CONSENT_REQUIRED": "That needs a permission you did not give. You can exit and start again to give it.",
       "INTERACTION_ENDED": "This complaint can't take more input. Please continue to review and submit it.",
       "NOT_FOUND": "This complaint could not be found. Please start again.",
+      "FILE_REJECTED": "One of your files could not be accepted. Only photos and PDF files up to 2 MB can be sent. Remove it and submit again.",
       "ANALYSIS_DEGRADED": "Something went wrong on our side. Please try again."
     },
     "nav": {
@@ -528,7 +529,7 @@
       "hint": {
         "where": "Optional. Only what you are comfortable sharing.",
         "who": "Optional. Only what you are comfortable sharing.",
-        "evidence": "Optional. Files cannot be sent through Nivara yet; you can describe them here.",
+        "evidence": "Optional. You can add photos or PDF files on “What happened”, or describe them here.",
         "context": "Optional."
       },
       "contactTitle": "How the helpline can reach you",
@@ -1521,7 +1522,7 @@
       },
       "draftNote": "Details marked “From their account” were organised with AI help from their own words, then checked by them. Nothing was added by the AI.",
       "notOrganised": "Nothing was organised automatically; the person filled the details in themselves.",
-      "files": "Files picked but not submitted: {n}. Nivara cannot receive files yet; ask the person for them if needed.",
+      "files": "The person picked {n} files before Nivara could receive them. Ask for them if needed.",
       "contact": "Contact details",
       "showContact": "Show contact details",
       "contactNoAccess": "Only a supervisor, or the assigned counsellor with the person's sharing consent, can see contact details.",
@@ -1552,7 +1553,14 @@
       "cancel": "Cancel",
       "phoneInvalid": "Enter a 10-digit Indian mobile number.",
       "reasonNeeded": "Write why the number is being changed.",
-      "phoneChangeFailed": "The number could not be changed. Try again."
+      "phoneChangeFailed": "The number could not be changed. Try again.",
+      "documents": {
+        "title": "Documents from the person",
+        "lead": "Checked by type and size, not analysed. Open only what you need; each download is recorded.",
+        "none": "No documents added.",
+        "download": "Download",
+        "failed": "The documents could not be loaded."
+      }
     },
     "reports": {
       "title": "Reports",
@@ -1895,7 +1903,12 @@
       "whatHappened": "What you told us about",
       "none": "Not given",
       "helpTitle": "Want to talk about this case?",
-      "helpBody": "Call the helpline on 14566 and give your reference number. In an emergency, call 112."
+      "helpBody": "Call the helpline on 14566 and give your reference number. In an emergency, call 112.",
+      "documents": {
+        "title": "Your documents",
+        "lead": "Photos and files you added to this complaint. Only you and the helpline staff handling it can open them.",
+        "download": "Download {name}"
+      }
     }
   },
   "timeline": {

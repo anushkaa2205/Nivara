@@ -13,6 +13,7 @@ import { isStage } from "@/core/cases/timeline";
 import { loadTimeline } from "@/core/cases/timeline-load";
 import { toVictimLang, type VictimLang } from "@/contracts/interaction";
 import { record } from "@/core/audit/record";
+import { listAttachments, type AttachmentInfo } from "@/core/attachments/service";
 import { hashPassword, verifyPassword } from "@/core/auth/password";
 import { pickConsentDefaults } from "@/core/person/consent-defaults";
 import { passwordProblems } from "@/core/auth/policy";
@@ -344,21 +345,30 @@ export async function myCases(subjectId: string): Promise<MyCase[]> {
  * tells a stranger that a case exists. The steps come from the complainant view of the timeline (rule 1: no
  * names, scores, bands, indicators or reasons).
  */
-export async function myCase(subjectId: string, docketNumber: string): Promise<(MyCase & { events: MyCaseEvent[] }) | null> {
+export async function myCase(subjectId: string, docketNumber: string): Promise<(MyCase & { events: MyCaseEvent[]; documents: AttachmentInfo[] }) | null> {
   if (!DOCKET_PATTERN.test(docketNumber)) return null;
   await db();
   const c = await Case.findOne({ docketNumber, subjectId: oid(subjectId), complaintAt: { $ne: null } }).select("docketNumber status createdAt updatedAt complaintEnc").lean();
   if (!c) return null;
-  const [recs, timeline] = await Promise.all([
+  const [recs, timeline, documents] = await Promise.all([
     Recommendation.find({ caseId: c._id, status: { $in: ARRANGED_STATUSES } }).select("type status").lean(),
     loadTimeline(id(c._id), "COMPLAINANT"),
+    listAttachments(c._id),
   ]);
   const view = caseStatusView(
     { docketNumber: c.docketNumber, status: c.status as CaseStatus, createdAt: c.createdAt as Date, updatedAt: c.updatedAt as Date },
     recs.map((r) => ({ type: r.type as SupportType, status: r.status as string })),
   );
   const events = timeline.events.map((e) => MyCaseEvent.parse({ id: e.id, at: e.at, kind: e.kind, by: e.actor.kind, to: isStage(e.to) ? e.to : null }));
-  return { ...view, natures: naturesOf(c.complaintEnc), events };
+  return { ...view, natures: naturesOf(c.complaintEnc), events, documents };
+}
+
+/** The id of one of the person's own registered complaints, or null (C.6: their document downloads). */
+export async function myCaseId(subjectId: string, docketNumber: string): Promise<string | null> {
+  if (!DOCKET_PATTERN.test(docketNumber)) return null;
+  await db();
+  const c = await Case.findOne({ docketNumber, subjectId: oid(subjectId), complaintAt: { $ne: null } }).select("_id").lean();
+  return c ? id(c._id) : null;
 }
 
 /**

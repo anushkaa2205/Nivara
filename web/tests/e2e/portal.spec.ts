@@ -10,7 +10,6 @@
  */
 import { expect, test } from "@playwright/test";
 import mongoose from "mongoose";
-import en from "../../messages/en.json";
 import hi from "../../messages/hi.json";
 import { assignToDemoCounsellor, complainantSignUp, dropIntegrationKeys, freshIp, integrationSession, releaseDemoAssignments, staffLogin, withDb } from "./helpers";
 
@@ -21,7 +20,7 @@ test.afterAll(releaseDemoAssignments);
 const CONSENT = { noticeVersion: "2026-11-v1", language: "en", textAnalysis: true, voiceAnalysis: true, shareWithCounsellor: true, followUpContact: false, audioRetention: false };
 const START = { mode: "LIVE_TEXT", language: "en", consent: CONSENT, districtCode: "MH-PUN" };
 const ACCOUNT = "Last Tuesday evening, near the bus stop in our village, two men from the next lane shouted insults at my father and said they would burn our crops. My neighbour saw it.";
-// A 1x1 PNG, only for the attachment preview (it is never uploaded).
+// A 1x1 PNG: sent with the complaint on Submit and kept on the case (C.6).
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const COMPLAINT = (messageIds: string[]) => ({
   complainant: { fullName: "Test Complainant", phone: "9876543210", email: "" },
@@ -67,7 +66,7 @@ test("a signed-in person registers a complaint: account, organised draft, detail
   await expect(page.getByTestId("continue")).toBeDisabled();
   await page.getByTestId("account").fill(ACCOUNT);
   await page.getByTestId("attach-input").setInputFiles({ name: "gate.png", mimeType: "image/png", buffer: PNG });
-  await expect(page.getByTestId("attach-not-sent")).toBeVisible(); // preview only, never uploaded
+  await expect(page.getByTestId("attach-item")).toContainText("gate.png");
   await page.getByTestId("continue").click();
 
   // Check the details (Organise and Details on one page since 9 Dec 2026): an AI-assisted draft of the person's own
@@ -89,7 +88,7 @@ test("a signed-in person registers a complaint: account, organised draft, detail
   // Review: the whole complaint in the person's words; nothing registered until they confirm.
   await expect(page.getByTestId("review")).toBeVisible();
   await expect(page.getByTestId("review-account-text")).toContainText("bus stop in our village");
-  await expect(page.getByTestId("review-files")).toContainText(en.portal.attach.notSent);
+  await expect(page.getByTestId("review-files")).toContainText("gate.png");
   await expect(page.getByTestId("review")).not.toContainText(/SVI|band|indicator|score/i);
   await page.getByTestId("submit").click();
   await expect(page.getByTestId("confirm-dialog")).toHaveCount(0); // "this is my account" not ticked yet
@@ -111,6 +110,11 @@ test("a signed-in person registers a complaint: account, organised draft, detail
     // No chatbot: the portal asks nothing, so the server recorded no assistant lines.
     expect(await db.collection("messages").countDocuments({ interactionId: i?._id, sender: "OPERATOR" })).toBe(0);
     expect(await db.collection("messages").countDocuments({ interactionId: i?._id, sender: "VICTIM" })).toBeGreaterThanOrEqual(1);
+    // C.6: the picked file is on the case, encrypted (name and content), checked as a PNG.
+    const files = await db.collection("case_attachments").find({ caseId: c?._id }).toArray();
+    expect(files).toHaveLength(1);
+    expect(files[0]?.mime).toBe("image/png");
+    expect(String(files[0]?.fileNameEnc)).not.toContain("gate");
   });
 
   await page.getByTestId("track-this").click();
@@ -119,6 +123,12 @@ test("a signed-in person registers a complaint: account, organised draft, detail
   await expect(row).toBeVisible({ timeout: 30_000 });
   await expect(row.locator("[data-status]")).toHaveAttribute("data-status", "NEW");
   await expect(page.getByTestId("my-cases")).not.toContainText(/SVI|band|critical/i);
+  // The case page lists the document they added, and they can download their own file.
+  await row.getByTestId("case-link").click();
+  await expect(page.getByTestId("my-case-document")).toContainText("gate.png");
+  const own = await page.request.get((await page.getByTestId("my-case-document").getAttribute("href")) ?? "");
+  expect(own.status()).toBe(200);
+  expect(own.headers()["content-disposition"]).toMatch(/^attachment/);
   // The phone number is now fixed in the profile.
   await page.goto("/account/profile");
   await page.getByTestId("profile-edit").click(); // the details show as rows until "Change" opens the form
@@ -130,6 +140,7 @@ test("a signed-in person registers a complaint: account, organised draft, detail
   await page.goto(`/counsellor/case/${caseId}`);
   await expect(page.getByTestId("complaint-panel")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("complaint-description")).toContainText("bus stop in our village");
+  await expect(page.getByTestId("complaint-document")).toContainText("gate.png");
   await page.getByTestId("show-contact").click();
   await expect(page.getByTestId("contact-details")).toContainText("9876543210");
   await page.goto("/counsellor");

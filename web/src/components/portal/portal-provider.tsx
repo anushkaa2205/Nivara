@@ -15,7 +15,8 @@
  *   (rule 1).
  * - Submit stores the complaint, then ends the case for its docket number. Registered is shown only
  *   after the module confirmed both; a failed submit can be retried and never registers twice.
- * - Picked files never leave the browser (preview only, `attachments.ts`).
+ * - Picked files are sent on Submit, after the complaint is saved and before it is registered (C.6); a file already
+ *   sent is not sent again on a retry, and a file the server refuses stops the submit so the person can remove it.
  * - Speak (4 Dec 2026): spoken words go straight into the same account box (`appendSpoken`), from the
  *   browser's live captions or, without them, from Nivara's own chunk transcription. The box is the single
  *   source of truth: what it holds is exactly what is sent, and every organised quote is traced to it.
@@ -43,7 +44,7 @@ import {
   type ComplaintForm,
   type StepKey,
 } from "./journey-model";
-import { errorKey, postJson, type KNOWN_ERRORS } from "./portal-api";
+import { errorKey, portalFetch, postJson, type KNOWN_ERRORS } from "./portal-api";
 
 type ErrorCode = (typeof KNOWN_ERRORS)[number];
 
@@ -163,6 +164,8 @@ export function PortalProvider({ children, profile = null }: { children: React.R
   const idRef = useRef<string | null>(null);
   const starting = useRef<Promise<string | null> | null>(null);
   const submitting = useRef(false);
+  /** Files that reached the case (C.6): a retried submit does not send them again */
+  const uploaded = useRef(new Set<string>());
   /** The added-details message reached the module (a retried submit does not send it twice) */
   const addedSent = useRef<string | null>(null);
 
@@ -311,7 +314,7 @@ export function PortalProvider({ children, profile = null }: { children: React.R
       narrativeMessageIds: messageIds,
       incident: incidentFrom(form),
       organised: draft?.organised === true,
-      attachmentsNotSubmitted: files.length,
+      attachmentsNotSubmitted: 0,
       ...(added && addedSent.current !== added ? { added } : {}),
     });
     if (!r.ok) {
@@ -321,6 +324,22 @@ export function PortalProvider({ children, profile = null }: { children: React.R
     }
     addedSent.current = added || null;
     raise(r.data);
+    for (const f of files) {
+      if (uploaded.current.has(f.id)) continue;
+      const body = new FormData();
+      body.set("file", f.file, f.name);
+      const u = await portalFetch<{ ok: true }>(`/api/portal/interactions/${id}/attachments`, { method: "POST", body });
+      if (!u.ok) {
+        submitting.current = false;
+        setBusy(false);
+        if (u.status === 400 || u.status === 413) {
+          setFilesState((fs) => fs.map((x) => (x.id === f.id ? { ...x, refused: true } : x)));
+          return setError("FILE_REJECTED");
+        }
+        return setError(errorKey(u.code));
+      }
+      uploaded.current.add(f.id);
+    }
     const end = await postJson<{ docketNumber: string }>(`/api/portal/interactions/${id}/end`);
     setBusy(false);
     if (!end.ok || !end.data?.docketNumber) {
@@ -330,12 +349,13 @@ export function PortalProvider({ children, profile = null }: { children: React.R
     setDocket(end.data.docketNumber);
     setSubmittedAt(new Date());
     setStage("registered");
-  }, [form, messageIds, draft, files.length, tf, tn, raise]);
+  }, [form, messageIds, draft, files, tf, tn, raise]);
 
   const reset = useCallback(() => {
     idRef.current = null;
     starting.current = null;
     submitting.current = false;
+    uploaded.current = new Set();
     addedSent.current = null;
     setConsent(consentWith(remembered));
     setAgreed(false);

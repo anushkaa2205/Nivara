@@ -63,7 +63,14 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Document downloads (task C.6): a person's uploaded file must never run as a page of this site, so these two
+    // routes get a sandbox policy instead (the later rule wins for the same header).
+    const fileCsp = [{ key: "Content-Security-Policy", value: "sandbox; default-src 'none'; frame-ancestors 'none'" }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/api/v1/staff/cases/:id/attachments/:attachmentId", headers: fileCsp },
+      { source: "/api/person/cases/:docket/documents/:documentId", headers: fileCsp },
+    ];
   },
 };
 

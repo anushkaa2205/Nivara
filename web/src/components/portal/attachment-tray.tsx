@@ -2,9 +2,8 @@
 
 /**
  * Attachments on "Tell us what happened" (4 Dec 2026; moved out of the old conversation composer).
- * PREVIEW ONLY: Nivara has no upload route, file storage or scanning yet, so picked files stay in this
- * browser tab and are never sent. Every place they appear says so; nothing pretends a file was uploaded
- * (`attachments.ts`). A thumbnail for photos, the format for documents, name and size, and Remove.
+ * Since 9 Dec 2026 (task C.6) they are sent with the complaint on Submit, just before it is registered, and kept on
+ * the case. A thumbnail for photos, the format for documents, name and size, and Remove.
  */
 import { FileText, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -25,14 +24,14 @@ export function AttachmentInput({ inputRef, onRejected }: { inputRef: RefObject<
     const picked: PickedFile[] = accepted.map((i) => {
       const f = list[i]!;
       const c = classify(f.name, f.type)!;
-      return { id: `f${Date.now().toString(36)}${fileSeq++}`, name: f.name, size: f.size, kind: c.kind, format: c.format, url: c.kind === "image" ? URL.createObjectURL(f) : null };
+      return { id: `f${Date.now().toString(36)}${fileSeq++}`, name: f.name, size: f.size, kind: c.kind, format: c.format, url: c.kind === "image" ? URL.createObjectURL(f) : null, file: f };
     });
     if (picked.length) p.setFiles((fs) => [...fs, ...picked]);
   }
   return <input ref={inputRef} type="file" accept={ACCEPT} multiple onChange={onPick} className="sr-only" tabIndex={-1} aria-hidden data-testid="attach-input" />;
 }
 
-/** The picked files and the honest note that they are not sent. `compact` is the Review version. */
+/** The picked files and when they are sent. `compact` is the Review version. */
 export function AttachmentTray({ rejected = [], onDismiss, compact }: { rejected?: Rejection[]; onDismiss?: () => void; compact?: boolean }) {
   const p = usePortal();
   const t = useTranslations("portal.attach");
@@ -43,7 +42,7 @@ export function AttachmentTray({ rejected = [], onDismiss, compact }: { rejected
         <>
           <ul className={compact ? "grid gap-2 sm:grid-cols-2" : "flex gap-2 overflow-x-auto pb-1"} aria-label={t("listLabel")}>
             {p.files.map((f) => (
-              <li key={f.id} className={`flex items-center gap-2.5 rounded-xl border border-line bg-surface p-2 ${compact ? "" : "w-64 max-w-[80vw] shrink-0"}`} data-testid="attach-item">
+              <li key={f.id} className={`flex items-center gap-2.5 rounded-xl border bg-surface p-2 ${f.refused ? "border-danger/60 bg-danger-soft" : "border-line"} ${compact ? "" : "w-64 max-w-[80vw] shrink-0"}`} data-testid="attach-item" data-refused={f.refused ? "true" : undefined}>
                 {f.url ? (
                   // eslint-disable-next-line @next/next/no-img-element -- a local object URL preview; next/image cannot optimise it
                   <img src={f.url} alt="" className="size-11 shrink-0 rounded-lg object-cover ring-1 ring-line" />
@@ -59,9 +58,11 @@ export function AttachmentTray({ rejected = [], onDismiss, compact }: { rejected
                   <span className="truncate text-xs text-ink-3">
                     {f.format} · {formatSize(f.size)}
                   </span>
-                  <span className="mt-0.5 w-fit rounded bg-sand-soft px-1.5 text-[0.6875rem] font-semibold text-ink-2" data-testid="attach-not-sent">
-                    {t("notSent")}
-                  </span>
+                  {f.refused && (
+                    <span className="text-xs font-semibold text-danger" data-testid="attach-refused">
+                      {t("refused")}
+                    </span>
+                  )}
                 </span>
                 <button type="button" onClick={() => p.setFiles((fs) => fs.filter((x) => x.id !== f.id))} className="grid size-8 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label={t("remove", { name: f.name })} data-testid="attach-remove">
                   <X className="size-4" aria-hidden />
@@ -69,7 +70,7 @@ export function AttachmentTray({ rejected = [], onDismiss, compact }: { rejected
               </li>
             ))}
           </ul>
-          <p className="rounded-lg bg-sand-soft px-3 py-2 text-xs leading-relaxed text-ink-2" role="status" data-testid="attach-note">
+          <p className="text-xs leading-relaxed text-ink-3" data-testid="attach-note">
             {t("notice")}
           </p>
         </>
