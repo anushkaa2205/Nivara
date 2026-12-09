@@ -1,7 +1,7 @@
 """Analysis service (ARCHITECTURE §7, API_CONTRACTS §8). Stateless; the web app is its only client.
 
-Every /v1/analyze/*, /v1/summarize, /v1/extract/* and /v1/assist request must carry a valid HMAC signature
-(task 4.1). The service never writes to the database and never logs message text.
+Every /v1/analyze/*, /v1/summarize, /v1/extract/* and /v1/assist request must carry a valid HMAC
+signature (task 4.1). The service never writes to the database and never logs message text.
 """
 
 from __future__ import annotations
@@ -212,8 +212,9 @@ async def assist_route(
     llm: Annotated[FallbackLLM, Depends(get_llm)],
     cache: Annotated[DiskCache, Depends(get_cache)],
 ):
-    """Help assistant (9 Dec 2026): answers grounded in the written answers the web app sends. Danger is
-    handled by the web app before this is called; the web app checks the answer again before showing it."""
+    """Help assistant (9 Dec 2026): answers grounded in the written answers the web app sends.
+    Danger is handled by the web app before this is called; the web app checks the answer again
+    before showing it."""
     data = await signed_json(request, settings)
     if isinstance(data, JSONResponse):
         return data
