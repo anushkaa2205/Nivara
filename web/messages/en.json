@@ -105,8 +105,6 @@
       "helplineCall": "Call the NHAA helpline, 14566",
       "emergency": "Emergency 112",
       "emergencyCall": "Call emergency services, 112",
-      "quickExit": "Quick exit",
-      "quickExitHint": "Leaves this site at once and opens a neutral page. The Back button will not return here.",
       "credit1": "Problem statement by",
       "credit2": "Ministry of Social Justice and Empowerment",
       "nhaa1": "National Helpline Against Atrocities (NHAA)",
@@ -181,7 +179,89 @@
       "signInToFollow": "Sign in to follow them",
       "createAccount": "Create an account"
     },
-    "loading": "Loading"
+    "loading": "Loading",
+    "errorPage": {
+      "eyebrow": "Something went wrong",
+      "title": "This page could not load just now",
+      "body": "This is a problem on our side, not something you did. Please try again in a moment.",
+      "help": "If you need help now, call the NHAA helpline 14566. In an emergency, call 112.",
+      "retry": "Try again",
+      "home": "Go to the home page"
+    },
+    "notFound": {
+      "eyebrow": "Page not found",
+      "title": "We could not find this page",
+      "body": "The address may be mistyped, or the page may have moved.",
+      "home": "Go to the home page"
+    },
+    "assistant": {
+      "open": "Questions? Ask here",
+      "title": "Help with Nivara",
+      "subtitle": "Answers to common questions",
+      "close": "Close help",
+      "greeting": "Hello. Ask me anything about using Nivara: registering a complaint, following it, your privacy and getting help. Choose a question below or type your own.",
+      "note": "Typed questions are answered by AI using only Nivara's own information, and it can be wrong. Names and phone numbers are removed before it answers, and nothing is saved.",
+      "placeholder": "Type your question",
+      "send": "Send",
+      "fallback": "I don't have an answer for that yet. Try one of the questions below, or call the NHAA helpline 14566 to talk to someone. The call is free.",
+      "more": "Other questions",
+      "you": "You",
+      "bot": "Nivara help",
+      "actions": {
+        "signUp": "Create an account",
+        "call14566": "Call 14566",
+        "call112": "Call 112"
+      },
+      "dangerWords": "danger, dangerous, unsafe, not safe, hurt, hurting, beat, beaten, beating, hit me, attack, attacked, threat, threaten, kill, killed, suicide, emergency, scared, afraid, violence, assault, weapon, burn, help me now",
+      "topics": {
+        "register": {
+          "q": "How do I register a complaint?",
+          "a": "Choose Register a complaint. Sign in or create a free account, then tell us what happened by writing or speaking. We organise your own words into a complaint, you check every detail, and nothing is registered until you submit. You get a reference number straight away.",
+          "keywords": "register, registration, ~complaint, ~complain, file, report, lodge, start, new case, submit"
+        },
+        "account": {
+          "q": "Do I need an account?",
+          "a": "Yes, a free account. It keeps your complaints in one place, fills in your details each time, and lets you follow each complaint in My cases. You need an e-mail address and a mobile number.",
+          "keywords": "account, sign up, signup, create, login, log in, sign in, signin, password, email, e-mail"
+        },
+        "after": {
+          "q": "What happens after I register?",
+          "a": "Your complaint gets a reference number and appears in My cases. Trained helpline staff read what you shared and decide on support. If you agreed to be contacted, they may call you. My cases shows each step as it happens.",
+          "keywords": "after, next, happen, what then, response, reply, call back, callback, how long, support, action"
+        },
+        "privacy": {
+          "q": "Who sees what I share?",
+          "a": "Only the people who need it to help you. The system enforces this; it is not just hidden on the screen. Your name and phone number are stored separately and encrypted, and you choose each time whether counsellors may read your words.",
+          "keywords": "privacy, private, who sees, who can see, see my, secret, safe, data, share, shared, confidential, name"
+        },
+        "person": {
+          "q": "Can I talk to someone?",
+          "a": "Yes. Call the NHAA helpline 14566. The call is free, and you can speak in your own language. In an emergency, call 112.",
+          "keywords": "talk, person, human, someone, call, phone, helpline, 14566, number, contact, counsellor, counselor"
+        },
+        "laws": {
+          "q": "Which laws protect me?",
+          "a": "NHAA works under two laws: {law1} and {law2}. The home page has a short note on each, with a link to the full text.",
+          "keywords": "law, laws, act, legal, rights, right, poa, pcr, atrocity, atrocities, untouchability, scheduled"
+        },
+        "track": {
+          "keywords": "track, follow, status, where is, progress, my cases, my case, reference, docket, case number, update, check"
+        },
+        "free": {
+          "keywords": "free, cost, pay, payment, money, fee, charge, price, rupees"
+        },
+        "languages": {
+          "keywords": "language, hindi, marathi, tamil, bengali, bangla, english, translate"
+        },
+        "write": {
+          "keywords": "write, writing, speak, speaking, voice, type, typing, read, audio, microphone, mic, cannot write"
+        }
+      },
+      "aiLabel": "Written by AI from Nivara's information. For anything important, call 14566.",
+      "thinking": "Finding an answer…",
+      "expand": "Make the panel bigger",
+      "collapse": "Make the panel smaller"
+    }
   },
   "login": {
     "home": "Nivara home",
@@ -1909,6 +1989,11 @@
         "lead": "Photos and files you added to this complaint. Only you and the helpline staff handling it can open them.",
         "download": "Download {name}"
       }
+    },
+    "districtPicker": {
+      "choose": "Choose your district",
+      "search": "Search by district, city or state",
+      "empty": "No district matches. Try your state's name, or choose the nearest district."
     }
   },
   "timeline": {
