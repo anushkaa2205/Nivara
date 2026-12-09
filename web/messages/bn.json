@@ -1731,6 +1731,14 @@
       "colContribution": "অবদান",
       "noScore": "এখনও কোনো মূল্যায়ন নেই।",
       "textNoConsent": "লেখা বিশ্লেষণে সম্মতি দেওয়া হয়নি।"
+    },
+    "summary": {
+      "counsellorTitle": "এই মুহূর্তে",
+      "highRisk": "উচ্চ ও গুরুতর কেস",
+      "approvals": "অনুমোদনের অপেক্ষায়",
+      "followUpsToday": "আজকের ফলো-আপ",
+      "supportTasks": "খোলা সহায়তা কাজ",
+      "policeLine": "{new} নতুন · {inProgress} চলছে · {overdue} সময় পেরিয়েছে"
     }
   },
   "account": {

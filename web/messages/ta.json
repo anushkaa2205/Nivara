@@ -1731,6 +1731,14 @@
       "colContribution": "பங்களிப்பு",
       "noScore": "இன்னும் மதிப்பீடு இல்லை.",
       "textNoConsent": "உரை பகுப்பாய்வுக்கு ஒப்புதல் அளிக்கப்படவில்லை."
+    },
+    "summary": {
+      "counsellorTitle": "இப்போது",
+      "highRisk": "அதிக மற்றும் தீவிர வழக்குகள்",
+      "approvals": "ஒப்புதலுக்குக் காத்திருப்பவை",
+      "followUpsToday": "இன்றைய பின்தொடர்வுகள்",
+      "supportTasks": "திறந்த உதவிப் பணிகள்",
+      "policeLine": "{new} புதியவை · {inProgress} நடப்பில் · {overdue} காலம் கடந்தவை"
     }
   },
   "account": {

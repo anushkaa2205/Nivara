@@ -3,6 +3,7 @@
  * What, where, how urgent and the contact route; never narrative, SVI or clinical data.
  */
 import { getTranslations } from "next-intl/server";
+import { PoliceSummary } from "@/components/staff/home-summary";
 import { ReferralQueue } from "@/components/staff/referral-queue";
 import { roleChannel } from "@/lib/realtime/channels";
 import { requirePage } from "@/lib/staff-session";
@@ -17,6 +18,8 @@ export default async function Page() {
         <h1 className="page-title">{t("policeTitle")}</h1>
         <p className="text-sm text-ink-3">{t("policeLead")}</p>
       </div>
+      {/* Home summaries (9 Dec 2026): counts of this district's police requests. */}
+      <PoliceSummary channels={channels} />
       <ReferralQueue channels={channels} canUpdate emptyText={t("policeEmpty")} />
     </section>
   );
