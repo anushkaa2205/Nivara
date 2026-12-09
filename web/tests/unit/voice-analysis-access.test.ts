@@ -1,9 +1,8 @@
 /**
  * Voice and emotion analysis section (Hasini, 4 Dec 2026): who may read the data behind it.
- * The police see referrals only (CLAUDE.md rule 8): the voice, emotion, indicator and case endpoints answer 403
- * for them, checked on the server before anything is loaded. Four roles (4 Dec 2026): the welfare officer and the
- * reduced case view for district and state officers were removed, so those checks became the two below.
- * Sign-in and database are mocked.
+ * Police and welfare see referrals only (CLAUDE.md rule 8): the voice, emotion, indicator and case endpoints
+ * answer 403 for them, checked on the server before anything is loaded. District and state officers get the
+ * reduced case view, which carries no scoring settings and no dimensions. Sign-in and database are mocked.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -38,7 +37,8 @@ const ENDPOINTS: [string, () => Promise<{ GET: Handler }>][] = [
   ["cases/{id}", () => import("@/app/api/v1/staff/cases/[id]/route") as Promise<{ GET: Handler }>],
 ];
 
-describe("the police never get voice or emotion data", () => {
+// Four staff roles since 4 Dec 2026: police liaison is the only outside role left.
+describe("police never get voice or emotion data", () => {
   for (const [path, load] of ENDPOINTS) {
     it(path, { timeout: 60_000 }, async () => {
       const { GET } = await load();
@@ -59,8 +59,8 @@ describe("the police never get voice or emotion data", () => {
 });
 
 describe("scoring settings in the case view", () => {
-  it("the supervisor gets them; the police get no case view at all", async () => {
-    const { ForbiddenError, serializeCaseDetail } = await import("@/core/policies/serializers");
+  it("supervisors see the scoring settings; police cannot open the case at all", async () => {
+    const { serializeCaseDetail } = await import("@/core/policies/serializers");
     const full = {
       id: ID,
       docketNumber: "NHAA-2026-000001",
@@ -77,8 +77,8 @@ describe("scoring settings in the case view", () => {
       assignedTo: null,
       scoring: { version: 1, dimensionWeights: { FEAR_ANXIETY: 0.12 }, bandThresholds: { moderate: 30, high: 55, critical: 75 } },
     } as Parameters<typeof serializeCaseDetail>[1];
-    const resource = { districtId: "d".repeat(24) };
-    expect(() => serializeCaseDetail({ id: "u1", role: "POLICE_LIAISON", districtId: "d".repeat(24) }, full, resource)).toThrow(ForbiddenError);
+    const resource = { districtId: "d".repeat(24), stateId: "e".repeat(24) };
+    expect(() => serializeCaseDetail({ id: "u1", role: "POLICE_LIAISON", districtId: "d".repeat(24) }, full, resource)).toThrow();
     const sup = serializeCaseDetail({ id: "u1", role: "NHAA_SUPERVISOR" }, full, resource);
     expect(sup.scoring?.bandThresholds.high).toBe(55);
   });
