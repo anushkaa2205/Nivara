@@ -4,6 +4,7 @@
  * (`MONGODB_PII_URI`). Nothing else may use this connection.
  */
 import mongoose, { type Connection } from "mongoose";
+import { DatabaseUnavailable } from "@/lib/db-unavailable";
 import { env } from "@/lib/env";
 
 /** The default name; the connection uses env().MONGODB_PII_DB. */
@@ -22,7 +23,21 @@ export function piiConnection(): Connection {
   return g._piiConn;
 }
 
-/** Resolves once the PII connection is open. */
+/**
+ * Resolves once the PII connection is open. If the first connect fails (a network drop, an IP not on the Atlas
+ * access list), the failed connection is dropped so the next request tries again; before 9 Dec 2026 it stayed
+ * cached and every request failed until the server was restarted. The models look the connection up on each call,
+ * so they move to the new one by themselves.
+ */
 export async function piiDb(): Promise<Connection> {
-  return piiConnection().asPromise();
+  const conn = piiConnection();
+  try {
+    return await conn.asPromise();
+  } catch (err) {
+    if (g._piiConn === conn) {
+      g._piiConn = undefined;
+      void conn.close().catch(() => undefined);
+    }
+    throw new DatabaseUnavailable("pii", err);
+  }
 }

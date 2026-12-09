@@ -18,7 +18,7 @@
  */
 import type { AbstractIntlMessages } from "next-intl";
 
-export const ROOT_CLIENT_MESSAGES = ["languageNames", "login", "account", "person", "public.header", "public.nav"] as const;
+export const ROOT_CLIENT_MESSAGES = ["languageNames", "login", "account", "person", "public.header", "public.nav", "public.errorPage"] as const;
 
 export const STAFF_CLIENT_MESSAGES = ["languageNames", "public.nav", "staff", "timeline", "track.status"] as const;
 

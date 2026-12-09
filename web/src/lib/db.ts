@@ -4,6 +4,7 @@
  * reused across hot reloads in development.
  */
 import mongoose from "mongoose";
+import { DatabaseUnavailable } from "@/lib/db-unavailable";
 import { env } from "@/lib/env";
 
 /** The default name; the connection uses env().MONGODB_DB. */
@@ -21,7 +22,7 @@ export function db(): Promise<typeof mongoose> {
     })
     .catch((err: unknown) => {
       g._mongo = undefined; // allow a retry on the next request
-      throw err;
+      throw new DatabaseUnavailable("assessment", err);
     });
   return g._mongo;
 }
