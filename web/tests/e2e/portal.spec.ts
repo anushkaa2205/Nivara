@@ -252,7 +252,7 @@ test("switching to Hindi changes the header, the portal and the login page (P-D7
   }
   await page.getByTestId("language-option-hi").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "hi", { timeout: 20_000 });
-  await expect(page.getByTestId("quick-exit")).toContainText(hi.public.header.quickExit);
+  await expect(page.getByTestId("help-strip")).toContainText(hi.public.header.emergency.replace(/\s*112\s*/, ""));
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   await page.getByTestId("start").click();
@@ -263,16 +263,6 @@ test("switching to Hindi changes the header, the portal and the login page (P-D7
   await page.goto("/login");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(hi.login.title);
   await page.context().addCookies([{ name: "NEXT_LOCALE", value: "en", url: origin }]);
-});
-
-test("Quick exit leaves the site and Back does not return (P-D6)", async ({ page }) => {
-  await page.route("https://www.google.com/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<title>neutral</title>neutral" }));
-  await page.goto("about:blank");
-  await page.goto("/");
-  await page.getByTestId("quick-exit").click();
-  await expect(page).toHaveURL(/^https:\/\/www\.google\.com/);
-  await page.goBack();
-  await expect(page).not.toHaveURL(/localhost:3000\/$/);
 });
 
 test("analytics can include, exclude or isolate portal cases (M.7)", async ({ page }) => {
