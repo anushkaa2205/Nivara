@@ -9,6 +9,7 @@ type Row = Record<string, unknown>;
 const store = vi.hoisted(() => ({
   cases: [] as Record<string, unknown>[],
   referrals: [] as Record<string, unknown>[],
+  recs: [] as Record<string, unknown>[],
   published: [] as unknown[],
 }));
 
@@ -32,8 +33,8 @@ vi.mock("@/lib/realtime/publish", () => ({ publish: async (events: unknown[]) =>
 vi.mock("@/models", () => ({
   Case: { find: (f: Row) => chain(store.cases.filter((c) => matches(c, f))) },
   District: { find: () => chain([]) },
-  Recommendation: {},
-  User: {},
+  Recommendation: { find: (f: Row) => chain(store.recs.filter((r) => matches(r, f))) },
+  User: { find: () => chain([]) },
   Referral: {
     find: (f: Row) => chain(store.referrals.filter((r) => matches(r, f))),
     findById: async (id: string) => {
@@ -51,7 +52,7 @@ vi.mock("@/models", () => ({
   },
 }));
 
-const { listReferrals, updateReferral } = await import("@/core/referrals/service");
+const { listReferrals, recommendationInbox, updateReferral } = await import("@/core/referrals/service");
 const { can } = await import("@/core/policies/rbac");
 const { ForbiddenError } = await import("@/core/policies/serializers");
 
@@ -87,7 +88,22 @@ beforeEach(() => {
     referral("b", OWN, "POLICE_LIAISON", "POLICE_INTERVENTION"),
     referral("f", OTHER, "COUNSELLOR", "LEGAL_AID"),
   ];
+  store.recs = [
+    { _id: "7".repeat(24), caseId: OWN, type: "COUNSELLING", ruleId: "R-SYN", reason: "Synthetic", urgency: "WITHIN_24_H", responsibleRole: "COUNSELLOR", status: "PROPOSED" },
+    { _id: "8".repeat(24), caseId: OTHER, type: "LEGAL_AID", ruleId: "R-SYN", reason: "Synthetic", urgency: "WITHIN_72_H", responsibleRole: "COUNSELLOR", status: "PROPOSED" },
+  ];
   store.published = [];
+});
+
+describe("approval inbox (9 Dec 2026 fix)", () => {
+  it("a counsellor's Approvals page lists the proposals on their own cases, and only those", async () => {
+    const { items } = await recommendationInbox(counsellor, { status: "PROPOSED", limit: 50 });
+    expect(items.map((r) => r.caseId)).toEqual([OWN]);
+  });
+  it("a supervisor sees every proposal", async () => {
+    const { items } = await recommendationInbox(supervisor, { status: "PROPOSED", limit: 50 });
+    expect(items.map((r) => r.caseId).sort()).toEqual([OWN, OTHER].sort());
+  });
 });
 
 describe("four roles: internal support tasks", () => {

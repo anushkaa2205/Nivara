@@ -127,7 +127,7 @@ export async function recommendationInbox(
     .lean();
   const page = rows.slice(0, q.limit);
   const cases = await Case.find({ _id: { $in: page.map((r) => r.caseId) } })
-    .select("docketNumber currentBand districtId isPortal")
+    .select("docketNumber currentBand districtId isPortal assignedCounsellorId")
     .lean();
   const byCase = new Map(cases.map((c) => [ID(c._id), c]));
   const names = await userNames(page.map((r) => r.decision?.byUserId));
@@ -135,7 +135,12 @@ export async function recommendationInbox(
   const items = page.flatMap((r) => {
     const c = byCase.get(ID(r.caseId));
     if (!c) return [];
-    const resource: PolicyResource = { districtId: c.districtId ? ID(c.districtId) : null };
+    // The case's counsellor, so a counsellor's own-case check can pass (9 Dec 2026: without it every proposal was
+    // hidden from counsellors).
+    const resource: PolicyResource = {
+      districtId: c.districtId ? ID(c.districtId) : null,
+      assignedCounsellorId: c.assignedCounsellorId ? ID(c.assignedCounsellorId) : null,
+    };
     if (!access(user, "recommendation.decide", resource)) return [];
     return [
       {
