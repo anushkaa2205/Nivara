@@ -1,6 +1,6 @@
 """Analysis service (ARCHITECTURE §7, API_CONTRACTS §8). Stateless; the web app is its only client.
 
-Every /v1/analyze/*, /v1/summarize and /v1/extract/* request must carry a valid HMAC signature
+Every /v1/analyze/*, /v1/summarize, /v1/extract/* and /v1/assist request must carry a valid HMAC signature
 (task 4.1). The service never writes to the database and never logs message text.
 """
 
@@ -25,6 +25,7 @@ from app.config import Settings, load_settings
 from app.http import close_all, shared_client
 from app.security import verify
 from app.text.analyze import analyze_text, summarize
+from app.text.assist import MAX_QUESTION, answer_question
 from app.text.cache import DiskCache
 from app.text.extract import MAX_ACCOUNT_CHARS, extract_complaint
 from app.text.llm import FallbackLLM, GeminiProvider, GroqProvider, LLMError
@@ -201,6 +202,33 @@ async def extract_complaint_route(
     except LLMError as e:
         # The portal lets the person fill the fields in themselves. No user text in the log.
         print(f"[extract/complaint] model unavailable: {e}")
+        return problem(503, "MODEL_UNAVAILABLE", "Model unavailable")
+
+
+@app.post("/v1/assist")
+async def assist_route(
+    request: Request,
+    settings: Annotated[Settings, Depends(get_settings)],
+    llm: Annotated[FallbackLLM, Depends(get_llm)],
+    cache: Annotated[DiskCache, Depends(get_cache)],
+):
+    """Help assistant (9 Dec 2026): answers grounded in the written answers the web app sends. Danger is
+    handled by the web app before this is called; the web app checks the answer again before showing it."""
+    data = await signed_json(request, settings)
+    if isinstance(data, JSONResponse):
+        return data
+    question = data.get("question")
+    if not isinstance(question, str) or not question.strip():
+        return problem(400, "VALIDATION_FAILED", "question is required")
+    if len(question) > MAX_QUESTION:
+        return problem(413, "PAYLOAD_TOO_LARGE", "question too long")
+    if not isinstance(data.get("knowledge"), list) or not data["knowledge"]:
+        return problem(400, "VALIDATION_FAILED", "knowledge is required")
+    try:
+        return await answer_question(llm, cache, data)
+    except LLMError as e:
+        # The web app shows a written answer. No question text in the log.
+        print(f"[assist] model unavailable: {e}")
         return problem(503, "MODEL_UNAVAILABLE", "Model unavailable")
 
 

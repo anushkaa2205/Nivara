@@ -10,6 +10,8 @@ import { clientIp, type Limit } from "@/lib/ratelimit";
 import { clearSessionCookie, createSession, isSecure, personFromRequest, sessionCookie, type PersonSessionInfo } from "./session";
 
 export const PERSON_LIMITS = {
+  /** Help assistant questions, per visitor (9 Dec 2026): each may call the model */
+  assistant: { limit: 20, windowMs: 10 * 60_000 },
   /** Sign-up codes sent, per visitor */
   signUp: { limit: 5, windowMs: 15 * 60_000 },
   /** Code checks, per visitor (each code also allows only 5 tries) */

@@ -89,3 +89,12 @@ export const AnalyzeAudioResponse = z.object({
     .optional(),
 });
 export type AnalyzeAudioResponse = z.infer<typeof AnalyzeAudioResponse>;
+
+/** Help assistant answers (9 Dec 2026, /v1/assist). Checked again by core/assistant/guardrails.ts before showing. */
+export const AssistResponse = z.object({
+  inScope: z.boolean(),
+  answer: z.string(),
+  topicIds: z.array(z.string()),
+  modelVersion: z.string(),
+});
+export type AssistResponse = z.infer<typeof AssistResponse>;

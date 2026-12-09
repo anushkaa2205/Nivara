@@ -3,12 +3,13 @@
  * navbar, so My cases and Profile read as the person's account. Signed in only; the idle sign-out runs on every
  * page here. The helpline numbers stay at the foot of every page.
  * Since 9 Dec 2026 the account sits in the quiet site look (components/theme), under the help bar (14566, 112,
- * language, Quick exit), and the foot of every page carries the two numbers.
+ * language), and the foot of every page carries the two numbers. The help assistant floats over every page.
  */
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AccountHeader } from "@/components/person/account-header";
 import { SessionGuard } from "@/components/person/session-guard";
+import { HelpAssistantMount } from "@/components/public/help-assistant-mount";
 import { HelpStrip } from "@/components/theme/help-strip";
 import { SiteTheme } from "@/components/theme/world";
 import { portalEnabled } from "@/core/portal/client";
@@ -27,6 +28,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
       <AccountHeader name={profile.fullName} portalOn={portalEnabled()} />
       <SessionGuard />
       <div className="flex flex-1 flex-col">{children}</div>
+      <HelpAssistantMount />
       <footer className="border-t border-line bg-surface">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-5 text-body-sm text-ink-2 md:px-8">
           <span>{t("help")}</span>

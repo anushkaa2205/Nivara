@@ -4,8 +4,10 @@
  * complainant's session is watched for inactivity on every public page.
  * Since 9 Dec 2026 the pages sit under the help bar (14566, 112, language, Quick exit), which stays on screen on
  * every page, and the D1 navbar (a plain white row).
+ * Since 9 Dec 2026 the help assistant's round launcher floats over every public page.
  */
 import { SessionGuard } from "@/components/person/session-guard";
+import { HelpAssistantMount } from "@/components/public/help-assistant-mount";
 import { SiteNav } from "@/components/public/site-nav";
 import { HelpStrip } from "@/components/theme/help-strip";
 import { SiteTheme } from "@/components/theme/world";
@@ -22,6 +24,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <SiteNav signedIn={!!user} personSignedIn={!!person} portalOn={portalEnabled()} portalHref={user ? homeFor(user.role) : undefined} />
       {person && <SessionGuard />}
       <div className="flex flex-1 flex-col">{children}</div>
+      <HelpAssistantMount />
     </SiteTheme>
   );
 }

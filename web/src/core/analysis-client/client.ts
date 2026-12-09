@@ -7,7 +7,7 @@
 import { env } from "@/lib/env";
 import { CircuitBreaker } from "./breaker";
 import { randomBytes } from "node:crypto";
-import { AnalyzeAudioResponse, AnalyzeTextResponse, ExtractComplaintResponse, SummarizeResponse } from "./schema";
+import { AnalyzeAudioResponse, AnalyzeTextResponse, AssistResponse, ExtractComplaintResponse, SummarizeResponse } from "./schema";
 import { signedBinaryHeaders, signedHeaders } from "./sign";
 
 export const TEXT_TIMEOUT_MS = 2_500;
@@ -16,6 +16,8 @@ export const SUMMARY_TIMEOUT_MS = 6_000;
 export const EXTRACT_TIMEOUT_MS = 12_000;
 /** Voice window budget is 5 s end to end (NFR-PERF-02); the service gets most of it (~3–4 s measured). */
 export const AUDIO_TIMEOUT_MS = 4_300;
+/** Help assistant answers (9 Dec 2026): the person is waiting in the chat panel. */
+export const ASSIST_TIMEOUT_MS = 8_000;
 
 export type Analysis<T> = { degraded: false; result: T } | { degraded: true; reason: string };
 
@@ -92,6 +94,14 @@ export function summarizeCase(
 /** Complaint organising (4 Dec 2026). The text must already be redacted (NFR-SEC-05). Never throws. */
 export function extractComplaint(req: { requestId: string; text: string; languageHint?: string }, deps: CallDeps = defaultDeps()): Promise<Analysis<ExtractComplaintResponse>> {
   return call("/v1/extract/complaint", req, (v) => ExtractComplaintResponse.parse(v), EXTRACT_TIMEOUT_MS, deps);
+}
+
+/** Help assistant (9 Dec 2026). The question must already be redacted (rule 9). Never throws. */
+export function assist(
+  req: { requestId: string; question: string; language: string; knowledge: { id: string; question: string; answer: string }[] },
+  deps: CallDeps = defaultDeps(),
+): Promise<Analysis<AssistResponse>> {
+  return call("/v1/assist", req, (v) => AssistResponse.parse(v), ASSIST_TIMEOUT_MS, deps);
 }
 
 export interface AnalyzeAudioRequest {

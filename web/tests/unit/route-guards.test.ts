@@ -75,6 +75,18 @@ describe("every API route is guarded (task 9.5)", () => {
         if (!PERSON_OPEN.has(f.path)) expect(f.src, `${f.path}: signed-in person`).toMatch(/requirePerson\(req\)/);
         return;
       }
+      if (f.path === "assistant/route.ts") {
+        // Help assistant (9 Dec 2026): public and limited per visitor; it answers from the written help topics only,
+        // so it must never reach a person, a case or a model of the case database (rules 1 and 8).
+        const hs = handlers(f.src);
+        expect(hs.length, "uses the route() helper").toBeGreaterThan(0);
+        for (const h of hs) {
+          expect(h.opts, `${h.method}: public`).toMatch(/auth: "public"/);
+          expect(h.opts, `${h.method}: per-visitor limit`).toMatch(/rateLimit: personLimit\("assistant"\)/);
+        }
+        expect(f.src, "no account or case access").not.toMatch(/requirePerson|@\/models\/|core\/cases|core\/interactions/);
+        return;
+      }
       const hs = handlers(f.src);
       expect(hs.length, "uses the route() helper").toBeGreaterThan(0);
       for (const h of hs) {
