@@ -14,6 +14,7 @@
     "e2e": "playwright test",
     "seed": "tsx scripts/seed.ts",
     "db:indexes": "tsx scripts/sync-indexes.ts",
+    "db:districts": "tsx scripts/seed.ts --districts-only",
     "db:drop-screener-data": "tsx scripts/drop-screener-data.ts",
     "db:migrate-portal-names": "tsx scripts/migrate-portal-names.ts",
     "jobs": "tsx scripts/jobs.ts",

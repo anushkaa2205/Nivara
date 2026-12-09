@@ -1,6 +1,6 @@
 /**
  * `npm run seed` (task 1.10, DATABASE.md §10.4). Safe to run again.
- *  - a few states and districts
+ *  - the states and districts complaints can go to (scripts/geography.ts); `--districts-only` stops after them
  *  - the first real supervisor from SEED_SUPERVISOR_EMAIL / SEED_SUPERVISOR_NAME (required), and a system admin from
  *    SEED_ADMIN_EMAIL when set: created once with a temporary password they must change at first sign-in
  *  - the seeded backup logins, one per role at @staff.nivara.test (Hasini, 2 Dec 2026): only missing ones are
@@ -24,16 +24,11 @@ import { db } from "@/lib/db";
 import { ApiClient, District, ROLES, ScoringConfig, State, User, type Role } from "@/models";
 import { validateConfig } from "@/core/scoring/config";
 import { DEFAULT_CONFIG } from "@/core/scoring/defaultConfig";
+import { STATES } from "./geography";
 
 const OUT_DIR = resolve(process.cwd(), ".seed-output");
 const EMAIL_DOMAIN = "staff.nivara.test";
 
-const STATES = [
-  { code: "MH", name: "Maharashtra", districts: [["MH-PUN", "Pune"], ["MH-NAG", "Nagpur"]] },
-  { code: "TN", name: "Tamil Nadu", districts: [["TN-CHN", "Chennai"], ["TN-MDU", "Madurai"]] },
-  { code: "WB", name: "West Bengal", districts: [["WB-KOL", "Kolkata"]] },
-  { code: "UP", name: "Uttar Pradesh", districts: [["UP-LKO", "Lucknow"]] },
-] as const;
 
 const STAFF_NAMES: Record<Role, string> = {
   OPERATOR: "Nivara Operator",
@@ -46,6 +41,8 @@ const STAFF_NAMES: Record<Role, string> = {
 const DISTRICT_ROLES: readonly Role[] = ["POLICE_LIAISON"];
 const RESET_BACKUP = process.argv.includes("--reset-backup-passwords");
 const RESET_SUPERVISOR = process.argv.includes("--reset-supervisor-password");
+/** `npm run db:districts`: only add or rename states and districts; no accounts, config or keys are touched. */
+const DISTRICTS_ONLY = process.argv.includes("--districts-only");
 
 /** Adds lines to a git-ignored credentials file without removing what is already there. */
 function appendCredentials(file: string, header: string, lines: string[]) {
@@ -184,6 +181,10 @@ async function main() {
   mkdirSync(OUT_DIR, { recursive: true });
   await db();
   const districts = await seedGeography();
+  if (DISTRICTS_ONLY) {
+    await mongoose.disconnect();
+    return;
+  }
   const home = districts.get("MH-PUN");
   if (!home) throw new Error("home district missing");
   await seedUsers(home);

@@ -22,6 +22,7 @@ import type { DistrictOption } from "@/components/portal/consent-fields";
 import { setSiteLanguage } from "@/components/ui/language-switcher";
 import { passwordFormErrors } from "@/lib/password-form";
 import { CodeInput, Notice, send } from "./auth-forms";
+import { DistrictPicker } from "./district-picker";
 
 type Tri = "yes" | "no" | "unsaid";
 const toTri = (v: boolean | null): Tri => (v === null ? "unsaid" : v ? "yes" : "no");
@@ -340,13 +341,7 @@ export function ProfileForm({ initial, districts }: { initial: Profile; district
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="label">{t("district")}</span>
-                  <select name="districtCode" defaultValue={profile.districtCode ?? undefined} className="field min-h-11">
-                    {districts.map((d) => (
-                      <option key={d.code} value={d.code}>
-                        {d.name}, {d.state}
-                      </option>
-                    ))}
-                  </select>
+                  <DistrictPicker districts={districts} name="districtCode" defaultValue={profile.districtCode ?? undefined} testId="profile-district" />
                 </label>
               </div>
               <FormFooter>

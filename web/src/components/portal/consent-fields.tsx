@@ -11,6 +11,7 @@
  * switched on for the person.
  */
 import { useTranslations } from "next-intl";
+import { DistrictPicker } from "@/components/person/district-picker";
 
 export interface PortalConsent {
   textAnalysis: boolean;
@@ -34,17 +35,13 @@ export interface DistrictOption {
 export function DistrictSelect({ districts, value, onChange, disabled }: { districts: DistrictOption[]; value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const t = useTranslations("portal.begin");
   return (
-    <label htmlFor="district" className="flex flex-col">
-      <span className="label">{t("district")}</span>
-      <select id="district" className="field min-h-11" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} data-testid="district">
-        {districts.map((d) => (
-          <option key={d.code} value={d.code}>
-            {d.name}, {d.state}
-          </option>
-        ))}
-      </select>
+    <div className="flex flex-col">
+      <label htmlFor="district" className="label">
+        {t("district")}
+      </label>
+      <DistrictPicker id="district" districts={districts} value={value} onChange={onChange} disabled={disabled} />
       <span className="hint mt-1">{t("districtHint")}</span>
-    </label>
+    </div>
   );
 }
 

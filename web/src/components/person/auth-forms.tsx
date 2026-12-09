@@ -12,6 +12,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { toVictimLang, VICTIM_LANGS } from "@/contracts/interaction";
 import { normalisePhone } from "@/contracts/complaint";
 import type { DistrictOption } from "@/components/portal/consent-fields";
+import { DistrictPicker } from "./district-picker";
 import { passwordFormErrors } from "@/lib/password-form";
 import { safeNext } from "@/lib/safe-next";
 
@@ -306,13 +307,7 @@ export function SignUpForm({ districts, next, defaultDistrict }: { districts: Di
             </select>
           </Field>
           <Field label={t("district")}>
-            <select name="districtCode" defaultValue={defaultDistrict} className="field min-h-11">
-              {districts.map((d) => (
-                <option key={d.code} value={d.code}>
-                  {d.name}, {d.state}
-                </option>
-              ))}
-            </select>
+            <DistrictPicker districts={districts} name="districtCode" defaultValue={defaultDistrict} testId="signup-district" />
           </Field>
         </div>
         <Field label={t("password")} hint={t("passwordHint")}>
