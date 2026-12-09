@@ -1,9 +1,10 @@
 /** Case queue for counsellors (own cases) and supervisors (every case, plus unassigned) (task 5.2). */
 import { CaseQueue } from "@/components/staff/case-queue";
+import { CounsellorSummary } from "@/components/staff/home-summary";
 import { UnassignedCases } from "@/components/staff/unassigned-cases";
 import { access, listScope } from "@/core/policies/rbac";
 import { QUEUE_NATIONAL, SUPERVISORS, queueChannel, userChannel } from "@/lib/realtime/channels";
-import { caseHrefFor } from "@/lib/staff-nav";
+import { caseHrefFor, pageHref } from "@/lib/staff-nav";
 import { requirePage } from "@/lib/staff-session";
 
 export async function CaseQueueView({ here }: { here: string }) {
@@ -18,6 +19,8 @@ export async function CaseQueueView({ here }: { here: string }) {
   const caseHref = caseHrefFor(user.role);
   return (
     <div className="flex flex-col gap-8">
+      {/* Home summaries (9 Dec 2026): counts for the counsellor's own cases. */}
+      {own && <CounsellorSummary channels={channels} approvalsHref={pageHref("approvals", user.role)} />}
       {canAssign && caseHref && <UnassignedCases channels={[...channels, SUPERVISORS]} caseHref={caseHref} />}
       <CaseQueue channels={channels} caseHref={caseHref} showMine={!own} />
     </div>
