@@ -496,3 +496,11 @@ export const ChangePasswordRequest = z.object({ currentPassword: z.string().min(
 export const ForgotPasswordRequest = z.object({ email: z.email().max(200) });
 /** POST /auth/reset (public) */
 export const ResetPasswordRequest = z.object({ token: z.string().min(20).max(200), newPassword: z.string().min(1).max(200) });
+
+/**
+ * GET /api/v1/staff/me/summary (home summaries, 9 Dec 2026): counts only, for the signed-in counsellor or police
+ * liaison. Never dockets, names, narrative, indicators or SVI.
+ */
+export type MySummary =
+  | { role: "COUNSELLOR"; highRisk: number; approvals: number; followUpsToday: number; supportTasks: number; at: string }
+  | { role: "POLICE_LIAISON"; new: number; inProgress: number; overdue: number; at: string };

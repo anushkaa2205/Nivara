@@ -1596,6 +1596,14 @@
       "colContribution": "Contribution",
       "noScore": "No assessment yet.",
       "textNoConsent": "Text analysis was not consented to."
+    },
+    "summary": {
+      "counsellorTitle": "Right now",
+      "highRisk": "High and Critical cases",
+      "approvals": "Approvals waiting",
+      "followUpsToday": "Follow-ups due today",
+      "supportTasks": "Open support tasks",
+      "policeLine": "{new} new · {inProgress} in progress · {overdue} overdue"
     }
   },
   "account": {

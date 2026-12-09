@@ -1596,6 +1596,14 @@
       "colContribution": "योगदान",
       "noScore": "अभी तक कोई आकलन नहीं।",
       "textNoConsent": "पाठ विश्लेषण के लिए सहमति नहीं दी गई।"
+    },
+    "summary": {
+      "counsellorTitle": "अभी की स्थिति",
+      "highRisk": "उच्च और गंभीर मामले",
+      "approvals": "स्वीकृति के लिए प्रतीक्षारत",
+      "followUpsToday": "आज के फ़ॉलो-अप",
+      "supportTasks": "खुले सहायता कार्य",
+      "policeLine": "{new} नए · {inProgress} प्रगति पर · {overdue} समय से पीछे"
     }
   },
   "account": {

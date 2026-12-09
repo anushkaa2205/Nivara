@@ -1596,6 +1596,14 @@
       "colContribution": "योगदान",
       "noScore": "अजून मूल्यांकन नाही.",
       "textNoConsent": "मजकूर विश्लेषणासाठी संमती दिली नाही."
+    },
+    "summary": {
+      "counsellorTitle": "सध्याची स्थिती",
+      "highRisk": "उच्च आणि गंभीर प्रकरणे",
+      "approvals": "मंजुरीसाठी प्रतीक्षेत",
+      "followUpsToday": "आजचे पाठपुरावे",
+      "supportTasks": "उघडी सहाय्य कामे",
+      "policeLine": "{new} नवीन · {inProgress} सुरू · {overdue} मुदत उलटलेली"
     }
   },
   "account": {
