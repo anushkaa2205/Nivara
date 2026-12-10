@@ -4,7 +4,7 @@
  * and the support arranged, like the old tracking page).
  */
 import { z } from "zod";
-import { NATURE_CATEGORIES, Phone } from "./complaint";
+import { ComplaintIncident, NATURE_CATEGORIES, Phone } from "./complaint";
 import { VictimLang } from "./interaction";
 import { CASE_STATUSES, SUPPORT_TYPES } from "@/models/enums";
 
@@ -97,3 +97,11 @@ export const MyCaseEvent = z.object({
   to: z.enum(CASE_STATUSES).nullable(),
 });
 export type MyCaseEvent = z.infer<typeof MyCaseEvent>;
+
+/**
+ * The complaint as the person registered it (10 Dec 2026), shown back to them on their own case page: their account
+ * word for word and the details they confirmed on Review. Their own words and answers only: no draft quotes, no
+ * contact details, nothing the module worked out (rule 1).
+ */
+export const MyComplaint = z.object({ description: z.string(), incident: ComplaintIncident });
+export type MyComplaint = z.infer<typeof MyComplaint>;

@@ -6,7 +6,7 @@
  * never logged or audited.
  */
 import { Types } from "mongoose";
-import { MyCaseEvent, type ConsentDefaults, type EmailChangeRequest, type MyCase, type Profile, type ProfileUpdate, type SignUpRequest } from "@/contracts/person";
+import { MyCaseEvent, type ConsentDefaults, type EmailChangeRequest, type MyCase, type MyComplaint, type Profile, type ProfileUpdate, type SignUpRequest } from "@/contracts/person";
 import { StoredComplaint, type NatureCategory } from "@/contracts/complaint";
 import { DOCKET_PATTERN } from "@/core/cases/docket";
 import { isStage } from "@/core/cases/timeline";
@@ -316,12 +316,17 @@ export async function verifyEmailChange(accountId: string, code: string, now = n
 /** The person's registered complaints, newest first: status and the support arranged, nothing diagnostic. */
 /** The categories the person chose on Details, read from the stored complaint; none if it cannot be read. */
 function naturesOf(enc: string | null | undefined): NatureCategory[] {
-  if (!enc) return [];
+  return complaintOf(enc)?.incident.nature.categories ?? [];
+}
+
+/** The stored complaint, decrypted; null if there is none or it cannot be read. */
+function complaintOf(enc: string | null | undefined): StoredComplaint | null {
+  if (!enc) return null;
   try {
     const parsed = StoredComplaint.safeParse(JSON.parse(decrypt(enc)));
-    return parsed.success ? parsed.data.incident.nature.categories : [];
+    return parsed.success ? parsed.data : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -345,7 +350,10 @@ export async function myCases(subjectId: string): Promise<MyCase[]> {
  * tells a stranger that a case exists. The steps come from the complainant view of the timeline (rule 1: no
  * names, scores, bands, indicators or reasons).
  */
-export async function myCase(subjectId: string, docketNumber: string): Promise<(MyCase & { events: MyCaseEvent[]; documents: AttachmentInfo[] }) | null> {
+export async function myCase(
+  subjectId: string,
+  docketNumber: string,
+): Promise<(MyCase & { complaint: MyComplaint | null; events: MyCaseEvent[]; documents: AttachmentInfo[] }) | null> {
   if (!DOCKET_PATTERN.test(docketNumber)) return null;
   await db();
   const c = await Case.findOne({ docketNumber, subjectId: oid(subjectId), complaintAt: { $ne: null } }).select("docketNumber status createdAt updatedAt complaintEnc").lean();
@@ -360,7 +368,10 @@ export async function myCase(subjectId: string, docketNumber: string): Promise<(
     recs.map((r) => ({ type: r.type as SupportType, status: r.status as string })),
   );
   const events = timeline.events.map((e) => MyCaseEvent.parse({ id: e.id, at: e.at, kind: e.kind, by: e.actor.kind, to: isStage(e.to) ? e.to : null }));
-  return { ...view, natures: naturesOf(c.complaintEnc), events, documents };
+  // 10 Dec 2026: the person's own account and answers, shown back to them; never the draft quotes or contact details.
+  const stored = complaintOf(c.complaintEnc);
+  const complaint = stored ? { description: stored.description, incident: stored.incident } : null;
+  return { ...view, natures: stored?.incident.nature.categories ?? [], complaint, events, documents };
 }
 
 /** The id of one of the person's own registered complaints, or null (C.6: their document downloads). */
