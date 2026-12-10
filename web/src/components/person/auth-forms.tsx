@@ -16,10 +16,23 @@ import { DistrictPicker } from "./district-picker";
 import { passwordFormErrors } from "@/lib/password-form";
 import { safeNext } from "@/lib/safe-next";
 
-export async function send(path: string, body?: unknown, method = "POST"): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
-  const res = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }).catch(() => null);
-  if (!res) return { ok: false, status: 0, data: {} };
-  return { ok: res.ok, status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+/** No answer at all, or the server or its host briefly unavailable: worth one quiet second try. */
+const TRANSIENT = new Set([0, 502, 503, 504]);
+
+/**
+ * `retry` (10 Dec 2026): for requests that are safe to repeat (sign-in), a dropped connection or a brief 502–504
+ * (a server restarting, a cold start) is tried once more after a short pause before the person sees an error.
+ */
+export async function send(path: string, body?: unknown, method = "POST", retry = false): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
+  const once = async () => {
+    const res = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }).catch(() => null);
+    if (!res) return { ok: false, status: 0, data: {} };
+    return { ok: res.ok, status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  };
+  const first = await once();
+  if (!retry || !TRANSIENT.has(first.status)) return first;
+  await new Promise((r) => setTimeout(r, 1200));
+  return once();
 }
 
 
@@ -125,7 +138,7 @@ export function SignInForm({ next, notice }: { next?: string; notice?: "expired"
     const f = new FormData(e.currentTarget);
     setBusy(true);
     setError(null);
-    const r = await send("/api/person/sign-in", { email: String(f.get("email") ?? ""), password: String(f.get("password") ?? "") });
+    const r = await send("/api/person/sign-in", { email: String(f.get("email") ?? ""), password: String(f.get("password") ?? "") }, "POST", true);
     if (!r.ok) {
       setBusy(false);
       return setError(errorText(r));
