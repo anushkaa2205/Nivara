@@ -2,8 +2,8 @@
 
 /**
  * The signed-in complainant's own header (9 Dec 2026, layout B): one compact bar that is clearly not the home
- * page — Nivara, Emergency 112, Quick exit, the language switcher and the person's initials (a small menu with
- * Profile and Sign out) — with the account's tabs under it: My cases, Profile, New complaint.
+ * page — Nivara, the person's initials (a small menu with Profile and Sign out) and, since 10 Dec 2026, a Sign out
+ * button in plain sight — with the account's tabs under it: My cases, Profile, New complaint.
  * Polished 9 Dec 2026: the menu button shows the person's first name beside their initials ("Account menu" follows it
  * for screen readers), so the bar reads as theirs.
  */
@@ -56,6 +56,29 @@ function AccountMenu({ name }: { name: string }) {
   );
 }
 
+/** Sign out in plain sight (10 Dec 2026, Anushka): not only inside the account menu. Icon only on phones. */
+function SignOutButton() {
+  const t = useTranslations("person.shell");
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setBusy(true);
+        void personSignOut();
+      }}
+      disabled={busy}
+      aria-label={t("signOut")}
+      title={t("signOut")}
+      className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-line px-3 text-body-sm font-medium text-ink hover:bg-surface-2 disabled:opacity-60"
+      data-testid="person-sign-out-button"
+    >
+      <LogOut className="size-4 shrink-0" aria-hidden />
+      <span className="hidden sm:inline">{t("signOut")}</span>
+    </button>
+  );
+}
+
 export function AccountHeader({ name, portalOn }: { name: string; portalOn: boolean }) {
   const t = useTranslations("person.shell");
   const path = usePathname();
@@ -85,7 +108,10 @@ export function AccountHeader({ name, portalOn }: { name: string; portalOn: bool
             ))}
           </nav>
         </div>
-        <AccountMenu name={name} />
+        <div className="flex items-center gap-2">
+          <AccountMenu name={name} />
+          <SignOutButton />
+        </div>
       </div>
     </header>
   );
