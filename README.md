@@ -2,7 +2,6 @@
 
 **A real-time stress and trauma assessment module for people reaching out to the National Helpline Against Atrocities (NHAA 14566), with a complaint portal and staff portals built around it.**
 
-Live: **https://nivara-black.vercel.app**
 
 When someone first reaches out, often in distress, the helpline has to work out quickly who needs help most urgently. Nivara listens to what the person writes or says, picks up warning signs, and calculates a **Stress Vulnerability Index (SVI, 0–100)** with a risk band (Low, Moderate, High, Critical). It recommends support and puts the people at highest risk in front of a human responder first.
 
